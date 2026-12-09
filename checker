@@ -1,0 +1,1207 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>ARIA Attribute Checker</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one centered column. Inputs first, the verdict directly under them, then facts and the list of allowed attributes. */
+:root {
+  --bg: #f2f5f7;
+  --surface: #ffffff;
+  --ink: #121a21;
+  --muted: #56636f;
+  --line: #d9e0e6;
+  --field: #627080; /* borders of inputs and buttons: 3:1 or better against the surfaces they sit on */
+  --chip: #e9eef2;
+  --accent: #3446c8;
+  --accent-ink: #ffffff;
+  --ok: #0f6a37;
+  --ok-bg: #e2f3e9;
+  --no: #a3231a;
+  --no-bg: #fcebe8;
+  --warn: #85500a;
+  --warn-bg: #fff1d4;
+  --f-head: "Space Grotesk", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1317; --surface: #161d23; --ink: #e7edf2; --muted: #98a5b1; --line: #28323b; --field: #7f8d9a; --chip: #212b33;
+    --accent: #93a1ff; --accent-ink: #0e1317;
+    --ok: #62d392; --ok-bg: #112a1d; --no: #ff8f85; --no-bg: #2f1715; --warn: #f1c35c; --warn-bg: #2a2110;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1317; --surface: #161d23; --ink: #e7edf2; --muted: #98a5b1; --line: #28323b; --field: #7f8d9a; --chip: #212b33;
+  --accent: #93a1ff; --accent-ink: #0e1317;
+  --ok: #62d392; --ok-bg: #112a1d; --no: #ff8f85; --no-bg: #2f1715; --warn: #f1c35c; --warn-bg: #2a2110;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 15px;
+  line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 56px;
+}
+.wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+.stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+code, .mono { font-family: var(--f-mono); font-size: 0.92em; }
+code { background: var(--chip); padding: 1px 6px; border-radius: 5px; overflow-wrap: anywhere; }
+
+.top { display: flex; flex-direction: column; gap: 6px; }
+.eyebrow { margin: 0; font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 0; font-family: var(--f-head); font-weight: 600; font-size: clamp(1.7rem, 5vw, 2.3rem); line-height: 1.15; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 60ch; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+/* Keep the conditional context field hidden even though .field uses display:flex. */
+#ctxWrap[hidden] { display: none !important; }
+.field label { font-size: 13px; font-weight: 600; }
+.field label span { font-weight: 400; color: var(--muted); }
+input, select {
+  font: inherit; font-family: var(--f-mono); font-size: 16px; color: var(--ink);
+  background: var(--bg); border: 1px solid var(--field); border-radius: 8px;
+  padding: 10px 12px; width: 100%; min-width: 0;
+}
+select { font-family: var(--f-body); font-size: 14px; }
+input::placeholder { color: var(--muted); opacity: 1; }
+input[aria-invalid="true"] { border-color: var(--no); border-width: 2px; padding: 9px 11px; }
+input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hint { margin: 0; font-size: 13px; color: var(--muted); }
+
+.examples { display: flex; flex-direction: column; gap: 8px; }
+.examples-label { font-size: 13px; font-weight: 600; margin: 0; }
+.ex-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.ex, .chip {
+  font-family: var(--f-mono); font-size: 12.5px; color: var(--ink); background: var(--chip);
+  border: 1px solid var(--field); border-radius: 999px; padding: 5px 11px; cursor: pointer; line-height: 1.4;
+}
+.ex:hover, .chip:hover { border-color: var(--accent); }
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+/* The pressed state is also shown by a check mark, so it does not rely on colour alone. The empty alt text keeps screen readers from reading the symbol. */
+.chip[aria-pressed="true"]::before { content: "✓ "; content: "✓ " / ""; }
+.chip.req::after { content: " *"; content: " *" / ""; }
+.chip[aria-pressed="true"]::after { color: inherit; }
+@media (forced-colors: active) {
+  .chip[aria-pressed="true"] { background: Highlight; color: HighlightText; border-color: Highlight; forced-color-adjust: none; }
+  .ex, .chip, input, select { border-color: ButtonText; }
+  input[aria-invalid="true"] { border-color: Mark; }
+  .verdict, .pill, .warn { border: 1px solid CanvasText; }
+}
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.verdict { display: flex; gap: 16px; align-items: center; padding: 20px; }
+.verdict .badge { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); }
+.verdict .badge svg { width: 26px; height: 26px; }
+.verdict .word { margin: 0; font-family: var(--f-head); font-weight: 600; font-size: clamp(1.5rem, 5vw, 1.9rem); line-height: 1.15; }
+.verdict .pair { margin: 4px 0 0; font-family: var(--f-mono); font-size: 13.5px; overflow-wrap: anywhere; }
+.verdict[data-state="ok"] { background: var(--ok-bg); color: var(--ok); }
+.verdict[data-state="ok"] .badge { color: var(--ok); }
+.verdict[data-state="no"] { background: var(--no-bg); color: var(--no); }
+.verdict[data-state="no"] .badge { color: var(--no); }
+.verdict[data-state="unknown"], .verdict[data-state="empty"] { background: var(--warn-bg); color: var(--warn); }
+.verdict[data-state="unknown"] .badge, .verdict[data-state="empty"] .badge { color: var(--warn); }
+.verdict .pair code { background: transparent; padding: 0; color: inherit; }
+
+.role-check { padding: 16px 20px 18px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.role-check .role-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.role-check h3 { margin: 0; font-family: var(--f-head); font-size: 1rem; font-weight: 600; }
+.role-check p { margin: 0; max-width: 70ch; }
+.body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 12px; }
+.body p { margin: 0; max-width: 68ch; }
+.fix { color: var(--muted); }
+.fix strong { color: var(--ink); font-weight: 600; }
+.warns { display: flex; flex-direction: column; gap: 8px; }
+.warn { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 8px 12px; font-size: 13.5px; }
+.warn code { background: transparent; padding: 0; color: inherit; }
+.note { color: var(--muted); font-size: 13.5px; }
+
+.rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.rows li { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; padding: 14px 20px; border-top: 1px solid var(--line); align-items: start; }
+.pill { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 10px; white-space: nowrap; display: inline-flex; gap: 6px; align-items: center; }
+.pill svg { width: 12px; height: 12px; }
+.pill[data-state="ok"] { background: var(--ok-bg); color: var(--ok); }
+.pill[data-state="no"] { background: var(--no-bg); color: var(--no); }
+.pill[data-state="unknown"] { background: var(--warn-bg); color: var(--warn); }
+.rows .attr { font-family: var(--f-mono); font-size: 13.5px; font-weight: 500; overflow-wrap: anywhere; }
+.rows .detail { grid-column: 2; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rows .detail p { margin: 0; max-width: 68ch; }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0; margin: 0; border-top: 1px solid var(--line); }
+.facts div { padding: 12px 20px; min-width: 0; }
+.facts dt { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 2px; }
+.facts dd { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+
+.allowed { padding: 18px 20px 20px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; }
+.allowed h3 { margin: 0; font-family: var(--f-head); font-weight: 600; font-size: 1.05rem; }
+.allowed h3 code { font-size: 0.9em; }
+.group { display: flex; flex-direction: column; gap: 8px; }
+.group h4 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.foot { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+.foot p { margin: 0; max-width: 70ch; }
+.foot a { color: var(--accent); }
+
+@media (max-width: 480px) {
+  .panel, .verdict { padding: 16px; }
+  .body, .allowed { padding-left: 16px; padding-right: 16px; }
+  .rows li { padding: 14px 16px; grid-template-columns: 1fr; }
+  .rows .detail { grid-column: 1; }
+  .facts div { padding-left: 16px; padding-right: 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chip, .ex { transition: border-color 0.12s ease, background-color 0.12s ease; }
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow">WAI-ARIA 1.2 · ARIA in HTML</p>
+    <h1>ARIA Attribute Checker</h1>
+    <p class="lede">Enter an HTML element and an ARIA attribute, then optionally test a role. You get separate compatibility results and the rule behind each.</p>
+  </header>
+
+  <main class="stack" id="main">
+  <form class="panel" id="f" autocomplete="off" novalidate aria-label="Element, attribute and role">
+    <div class="fields">
+      <div class="field">
+        <label for="el">HTML element</label>
+        <input id="el" list="dl-tags" value="div" spellcheck="false" autocapitalize="off" aria-describedby="hint" placeholder='button, &lt;div&gt;, input type="checkbox"'>
+      </div>
+      <div class="field">
+        <label for="at">ARIA attribute</label>
+        <input id="at" list="dl-attrs" value="aria-label" spellcheck="false" autocapitalize="off" aria-describedby="hint" placeholder="aria-label">
+      </div>
+      <div class="field">
+        <label for="rl">Role</label>
+        <input id="rl" list="dl-roles" value="" spellcheck="false" autocapitalize="off" aria-describedby="hint" placeholder="optional, e.g. button">
+      </div>
+      <div class="field" id="ctxWrap" hidden>
+        <label for="ctx">Where it sits</label>
+        <select id="ctx"></select>
+      </div>
+    </div>
+    <p class="hint" id="hint">Leave Role empty to test the element's own role. Paste a whole tag such as <code>&lt;a href="#" aria-expanded="true"&gt;</code> and its attributes are read too. Several attributes can be separated by spaces or commas. Results update as you type.</p>
+    <div class="examples" role="group" aria-labelledby="examples-label">
+      <p class="examples-label" id="examples-label">Examples</p>
+      <div class="ex-row" id="examples"></div>
+    </div>
+    <datalist id="dl-tags"></datalist>
+    <datalist id="dl-attrs"></datalist>
+    <datalist id="dl-roles"></datalist>
+  </form>
+
+  <h2 class="sr-only" id="result-title">Result</h2>
+  <div id="out" aria-labelledby="result-title" role="region"></div>
+  <div id="status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+  </main>
+
+  <footer class="foot">
+    <p>Rules come from <a href="https://www.w3.org/TR/wai-aria-1.2/" target="_blank" rel="noopener">WAI-ARIA 1.2<span class="sr-only"> (opens in a new tab)</span></a> (role definitions and supported states/properties) and the <a href="https://www.w3.org/TR/html-aria/" target="_blank" rel="noopener">W3C ARIA in HTML Recommendation<span class="sr-only"> (opens in a new tab)</span></a> (per-element role allowances and HTML-specific restrictions).</p>
+    <p>The checker tests role allowances in the W3C ARIA in HTML table and whether ARIA attributes are supported by the selected role. It does not inspect the full DOM tree, verify required parent/child role relationships, keyboard interaction, whether referenced IDs exist, whether a role's accessible-name requirement is met, or attribute values. Select the relevant context when the “Where it sits” field appears.</p>
+  </footer>
+</div>
+
+<script>
+/*LOGIC-START*/
+const GLOBAL = ['aria-atomic','aria-busy','aria-controls','aria-current','aria-describedby','aria-details','aria-dropeffect','aria-flowto','aria-grabbed','aria-hidden','aria-keyshortcuts','aria-label','aria-labelledby','aria-live','aria-owns','aria-relevant','aria-roledescription','aria-braillelabel','aria-brailleroledescription','aria-description'];
+const ATTR_NAMES = ['aria-activedescendant','aria-atomic','aria-autocomplete','aria-braillelabel','aria-brailleroledescription','aria-busy','aria-checked','aria-colcount','aria-colindex','aria-colspan','aria-controls','aria-current','aria-describedby','aria-description','aria-details','aria-disabled','aria-dropeffect','aria-errormessage','aria-expanded','aria-flowto','aria-grabbed','aria-haspopup','aria-hidden','aria-invalid','aria-keyshortcuts','aria-label','aria-labelledby','aria-level','aria-live','aria-modal','aria-multiline','aria-multiselectable','aria-orientation','aria-owns','aria-placeholder','aria-posinset','aria-pressed','aria-readonly','aria-relevant','aria-required','aria-roledescription','aria-rowcount','aria-rowindex','aria-rowspan','aria-selected','aria-setsize','aria-sort','aria-valuemax','aria-valuemin','aria-valuenow','aria-valuetext'];
+const ATTRS = {};
+ATTR_NAMES.forEach(a => { ATTRS[a] = {}; });
+ATTRS['aria-dropeffect'].deprecated = 'aria-dropeffect was deprecated in ARIA 1.1 and should not be used.';
+ATTRS['aria-grabbed'].deprecated = 'aria-grabbed was deprecated in ARIA 1.1 and should not be used.';
+['aria-braillelabel','aria-brailleroledescription','aria-description'].forEach(a => {
+  ATTRS[a].draft = a + ' is defined in the ARIA 1.3 working draft, not in ARIA 1.2. Support varies between browsers and screen readers.';
+});
+const DEPRECATED_GLOBAL = ['aria-disabled','aria-errormessage','aria-haspopup','aria-invalid'];
+const NAMING = ['aria-label','aria-labelledby'];
+const EQ = { 'aria-braillelabel': 'aria-label', 'aria-brailleroledescription': 'aria-roledescription' };
+
+const ABSTRACT = new Set(['command','composite','input','landmark','range','roletype','section','sectionhead','select','structure','widget','window']);
+const R = {
+  roletype: { sup: GLOBAL },
+  structure: { is: ['roletype'] },
+  widget: { is: ['roletype'] },
+  window: { is: ['roletype'], sup: ['aria-modal'] },
+  command: { is: ['widget'] },
+  composite: { is: ['widget'], sup: ['aria-activedescendant','aria-disabled'] },
+  input: { is: ['widget'], sup: ['aria-disabled'] },
+  section: { is: ['structure'] },
+  sectionhead: { is: ['structure'] },
+  landmark: { is: ['section'] },
+  range: { is: ['structure'], sup: ['aria-valuemax','aria-valuemin','aria-valuenow','aria-valuetext'] },
+  select: { is: ['composite','group'], sup: ['aria-orientation'] },
+
+  alert: { is: ['section'] },
+  alertdialog: { is: ['alert','dialog'] },
+  application: { is: ['structure'], sup: ['aria-activedescendant','aria-disabled','aria-errormessage','aria-expanded','aria-haspopup','aria-invalid'] },
+  article: { is: ['document'], sup: ['aria-posinset','aria-setsize'] },
+  banner: { is: ['landmark'] },
+  blockquote: { is: ['section'] },
+  button: { is: ['command'], sup: ['aria-disabled','aria-expanded','aria-haspopup','aria-pressed'] },
+  caption: { is: ['section'], prohibit: NAMING },
+  cell: { is: ['section'], sup: ['aria-colindex','aria-colspan','aria-rowindex','aria-rowspan'] },
+  checkbox: { is: ['input'], req: ['aria-checked'], sup: ['aria-errormessage','aria-expanded','aria-invalid','aria-readonly','aria-required'] },
+  code: { is: ['section'], prohibit: NAMING },
+  columnheader: { is: ['cell','gridcell','sectionhead'], sup: ['aria-sort'] },
+  combobox: { is: ['input'], req: ['aria-controls','aria-expanded'], sup: ['aria-activedescendant','aria-autocomplete','aria-errormessage','aria-haspopup','aria-invalid','aria-readonly','aria-required'] },
+  complementary: { is: ['landmark'] },
+  contentinfo: { is: ['landmark'] },
+  definition: { is: ['section'] },
+  deletion: { is: ['section'], prohibit: NAMING },
+  dialog: { is: ['window'] },
+  directory: { is: ['list'] },
+  document: { is: ['structure'] },
+  emphasis: { is: ['section'], prohibit: NAMING },
+  feed: { is: ['list'] },
+  figure: { is: ['section'] },
+  form: { is: ['landmark'] },
+  generic: { is: ['structure'], prohibit: ['aria-label','aria-labelledby','aria-roledescription'] },
+  grid: { is: ['composite','table'], sup: ['aria-level','aria-multiselectable','aria-readonly'] },
+  gridcell: { is: ['cell','widget'], sup: ['aria-disabled','aria-errormessage','aria-expanded','aria-haspopup','aria-invalid','aria-readonly','aria-required','aria-selected'] },
+  group: { is: ['section'], sup: ['aria-activedescendant','aria-disabled'] },
+  heading: { is: ['sectionhead'], req: ['aria-level'], sup: ['aria-level'] },
+  img: { is: ['section'] },
+  insertion: { is: ['section'], prohibit: NAMING },
+  link: { is: ['command'], sup: ['aria-disabled','aria-expanded','aria-haspopup'] },
+  list: { is: ['section'] },
+  listbox: { is: ['select'], sup: ['aria-errormessage','aria-expanded','aria-invalid','aria-multiselectable','aria-readonly','aria-required'] },
+  listitem: { is: ['section'], sup: ['aria-level','aria-posinset','aria-setsize'] },
+  log: { is: ['section'] },
+  main: { is: ['landmark'] },
+  marquee: { is: ['section'] },
+  math: { is: ['section'] },
+  menu: { is: ['select'] },
+  menubar: { is: ['menu'] },
+  menuitem: { is: ['command'], sup: ['aria-disabled','aria-expanded','aria-haspopup','aria-posinset','aria-setsize'] },
+  menuitemcheckbox: { is: ['checkbox','menuitem'], req: ['aria-checked'] },
+  menuitemradio: { is: ['menuitemcheckbox','radio'], req: ['aria-checked'] },
+  meter: { is: ['range'], req: ['aria-valuenow'] },
+  navigation: { is: ['landmark'] },
+  none: { is: ['structure'], prohibit: NAMING },
+  note: { is: ['section'] },
+  option: { is: ['input'], req: ['aria-selected'], sup: ['aria-checked','aria-posinset','aria-setsize'] },
+  paragraph: { is: ['section'], prohibit: NAMING },
+  presentation: { is: ['structure'], prohibit: NAMING },
+  progressbar: { is: ['range','widget'] },
+  radio: { is: ['input'], req: ['aria-checked'], sup: ['aria-posinset','aria-setsize'] },
+  radiogroup: { is: ['select'], sup: ['aria-errormessage','aria-invalid','aria-readonly','aria-required'] },
+  region: { is: ['landmark'] },
+  row: { is: ['group','widget'], sup: ['aria-colindex','aria-expanded','aria-level','aria-posinset','aria-rowindex','aria-selected','aria-setsize'] },
+  rowgroup: { is: ['structure'] },
+  rowheader: { is: ['cell','gridcell','sectionhead'], sup: ['aria-sort'] },
+  scrollbar: { is: ['range','widget'], req: ['aria-controls','aria-valuenow'], sup: ['aria-disabled','aria-orientation'] },
+  search: { is: ['landmark'] },
+  searchbox: { is: ['textbox'] },
+  separator: { is: ['structure'], sup: ['aria-disabled','aria-orientation','aria-valuemax','aria-valuemin','aria-valuenow','aria-valuetext'] },
+  slider: { is: ['input','range'], req: ['aria-valuenow'], sup: ['aria-errormessage','aria-haspopup','aria-invalid','aria-orientation','aria-readonly'] },
+  spinbutton: { is: ['composite','input','range'], sup: ['aria-errormessage','aria-invalid','aria-readonly','aria-required'] },
+  status: { is: ['section'] },
+  strong: { is: ['section'], prohibit: NAMING },
+  subscript: { is: ['section'], prohibit: NAMING },
+  superscript: { is: ['section'], prohibit: NAMING },
+  switch: { is: ['checkbox'], req: ['aria-checked'] },
+  tab: { is: ['sectionhead','widget'], sup: ['aria-disabled','aria-expanded','aria-haspopup','aria-posinset','aria-selected','aria-setsize'] },
+  table: { is: ['section'], sup: ['aria-colcount','aria-rowcount'] },
+  tablist: { is: ['composite'], sup: ['aria-level','aria-multiselectable','aria-orientation'] },
+  tabpanel: { is: ['section'] },
+  term: { is: ['section'] },
+  textbox: { is: ['input'], sup: ['aria-activedescendant','aria-autocomplete','aria-errormessage','aria-haspopup','aria-invalid','aria-multiline','aria-placeholder','aria-readonly','aria-required'] },
+  time: { is: ['section'] },
+  timer: { is: ['status'] },
+  toolbar: { is: ['group'], sup: ['aria-orientation'] },
+  tooltip: { is: ['section'] },
+  tree: { is: ['select'], sup: ['aria-errormessage','aria-invalid','aria-multiselectable','aria-required'] },
+  treegrid: { is: ['grid','tree'] },
+  treeitem: { is: ['listitem','option'], sup: ['aria-expanded','aria-haspopup'] },
+  'graphics-document': { is: ['document'] },
+  'graphics-object': { is: ['group'] },
+  'graphics-symbol': { is: ['img'] }
+};
+// The current ARIA-in-HTML Recommendation recognizes `image` as a synonym for `img`.
+R.image = { is: ['img'] };
+const CONCRETE_ROLES = Object.keys(R).filter(r => !ABSTRACT.has(r)).sort();
+
+const collectCache = new Map();
+function collect(role) {
+  if (collectCache.has(role)) return collectCache.get(role);
+  const sup = new Set();
+  const seen = new Set();
+  (function walk(r) {
+    if (seen.has(r) || !R[r]) return;
+    seen.add(r);
+    (R[r].sup || []).forEach(a => sup.add(a));
+    (R[r].req || []).forEach(a => sup.add(a));
+    (R[r].is || []).forEach(walk);
+  })(role);
+  collectCache.set(role, sup);
+  return sup;
+}
+
+const KNOWN_TAGS = 'a abbr address area article aside audio b base bdi bdo blockquote body br button canvas caption cite code col colgroup data datalist dd del details dfn dialog div dl dt em embed fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 head header hgroup hr html i iframe img input ins kbd label legend li link main map mark math menu meta meter nav noscript object ol optgroup option output p param picture pre progress q rp rt ruby s samp script search section select slot small source span strong style sub summary sup svg table tbody td template textarea tfoot th thead time title tr track u ul var video wbr'.split(' ');
+const NOT_RENDERED = ['base','head','link','meta','noscript','param','script','slot','source','style','template','title','track'];
+const GENERIC_TAGS = ['abbr','b','bdi','bdo','br','cite','data','div','i','kbd','mark','pre','q','rp','rt','ruby','s','samp','small','span','u','var'];
+const NO_ROLE = ['audio','canvas','col','colgroup','dl','embed','iframe','map','object','video'];
+const SIMPLE = { address:'group', article:'article', aside:'complementary', blockquote:'blockquote', button:'button', caption:'caption', code:'code', datalist:'listbox', del:'deletion', details:'group', dfn:'term', dialog:'dialog', em:'emphasis', fieldset:'group', figure:'figure', form:'form', hgroup:'group', hr:'separator', html:'generic', ins:'insertion', main:'main', math:'math', menu:'list', meter:'meter', nav:'navigation', ol:'list', optgroup:'group', option:'option', output:'status', p:'paragraph', progress:'progressbar', s:'deletion', search:'search', section:'region', strong:'strong', sub:'subscript', sup:'superscript', svg:'graphics-document', table:'table', tbody:'rowgroup', textarea:'textbox', tfoot:'rowgroup', thead:'rowgroup', time:'time', tr:'row', ul:'list' };
+
+function ctxOptions(tag) {
+  if (tag === 'header' || tag === 'footer') return [['page', 'Page level (no article, complementary, main, navigation or region ancestor)'], ['scoped', 'Inside article, aside, main, nav, section or a matching landmark']];
+  if (tag === 'li') return [['list', 'Child of ul, ol or menu exposing role=list'], ['other', 'Parent does not expose role=list']];
+  if (tag === 'td' || tag === 'th') return [['table', 'Inside a table exposing role=table'], ['grid', 'Inside a grid or treegrid'], ['other', 'No table, grid or treegrid role on the ancestor']];
+  if (tag === 'div') return [['other', 'Not a direct child of dl'], ['dl-child', 'Direct child of dl']];
+  if (tag === 'figure') return [['caption', 'Has a valid figcaption descendant'], ['no-caption', 'No valid figcaption descendant']];
+  if (tag === 'label') return [['associated', 'Associated with a labelable element'], ['unassociated', 'Not associated with a labelable element']];
+  if (tag === 'summary') return [['details', 'Summary for its parent details element'], ['other', 'Not the summary for a details element']];
+  if (tag === 'button') return [['normal', 'Not the first child of a customizable select'], ['select-first', 'First child of a customizable select']];
+  if (tag === 'selectedcontent') return [['select-child', 'Valid descendant of a customizable select'], ['other', 'Outside a customizable select']];
+  if (tag === 'tr') return [['table', 'Inside a table, grid or treegrid'], ['other', 'Not inside a table, grid or treegrid']];
+  return null;
+}
+
+// Per-element role allowances from the W3C ARIA-in-HTML Recommendation.
+// null means "any recognized WAI-ARIA role"; [] means no explicit role is allowed.
+const ROLE_DEPRECATED = new Set(['directory']);
+const BUTTON_LIKE_INPUT_ROLES = ['button','checkbox','combobox','gridcell','link','menuitem','menuitemcheckbox','menuitemradio','option','radio','separator','slider','switch','tab','treeitem'];
+const LIST_CONTAINER_ROLES = ['group','listbox','list','menu','menubar','none','presentation','radiogroup','tablist','toolbar','tree','directory'];
+const SECTION_ROLES = ['alert','alertdialog','application','banner','complementary','contentinfo','dialog','document','feed','group','log','main','marquee','navigation','none','note','presentation','search','status','tabpanel','region'];
+const IMG_ROLES = ['button','checkbox','link','math','menuitem','menuitemcheckbox','menuitemradio','meter','option','progressbar','radio','scrollbar','separator','slider','switch','tab','treeitem','img','image'];
+const INPUT_IMAGE_ROLES = ['button','checkbox','gridcell','link','menuitem','menuitemcheckbox','menuitemradio','option','radio','separator','slider','switch','tab','treeitem'];
+const ROLE_NEVER_ALLOWED = new Set(['base','col','colgroup','dd','head','legend','link','map','meta','noscript','param','picture','script','slot','source','style','template','title','track']);
+// Roles that the W3C table explicitly allows but marks as not recommended.
+const NOT_RECOMMENDED_ROLES = {
+  a: ['link'], article: ['article'], aside: ['complementary'], blockquote: ['blockquote'],
+  button: ['button'], caption: ['caption'], code: ['code'], datalist: ['listbox'],
+  details: ['group'], del: ['deletion'], dfn: ['term'], dialog: ['dialog'],
+  fieldset: ['group'], figure: ['figure'], form: ['form'],
+  h1: ['heading'], h2: ['heading'], h3: ['heading'], h4: ['heading'], h5: ['heading'], h6: ['heading'],
+  hgroup: ['group'], hr: ['separator'], html: ['document','generic'],
+  main: ['main'], menu: ['list'], ol: ['list'], ul: ['list'], meter: ['meter'],
+  nav: ['navigation'], optgroup: ['group'], option: ['option'], output: ['status'],
+  p: ['paragraph'], progress: ['progressbar'], search: ['search'], section: ['region','generic'],
+  strong: ['strong'], sub: ['subscript'], sup: ['superscript'], svg: ['graphics-document'],
+  table: ['table'], tbody: ['rowgroup'], tfoot: ['rowgroup'], thead: ['rowgroup'],
+  textarea: ['textbox'], time: ['time'], tr: ['row']
+};
+
+function roleIsNotRecommended(d, role, ctx) {
+  const tag = d.tag;
+  if (tag === 'img' && ['img','image'].includes(role)) return true;
+  if (tag === 'header') return role === (ctx === 'scoped' ? 'generic' : 'banner');
+  if (tag === 'footer') return role === (ctx === 'scoped' ? 'generic' : 'contentinfo');
+  if (tag === 'select') return role === d.role;
+  if (tag === 'input') {
+    const at = d.attrs || {};
+    const rawType = String(at.type || 'text').toLowerCase();
+    const validTypes = ['button','checkbox','color','date','datetime-local','email','file','hidden','image','month','number','password','radio','range','reset','search','submit','tel','text','time','url','week'];
+    const type = validTypes.includes(rawType) ? rawType : 'text';
+    const hasList = Object.prototype.hasOwnProperty.call(at, 'list');
+    if (hasList && ['text','search','tel','url','email'].includes(type)) return role === 'combobox';
+    if (type === 'image') return INPUT_IMAGE_ROLES.includes(role);
+    if (type === 'reset' || type === 'submit') return BUTTON_LIKE_INPUT_ROLES.includes(role);
+    if (type === 'button') return role === 'button';
+    if (type === 'checkbox') return role === 'checkbox';
+    if (type === 'radio') return role === 'radio';
+    if (type === 'number') return role === 'spinbutton';
+    if (type === 'range') return role === 'slider';
+    if (type === 'search') return role === 'searchbox';
+    if (type === 'text') return role === 'textbox';
+    if (type === 'tel' || type === 'url' || type === 'email') return role === 'textbox';
+  }
+  return (NOT_RECOMMENDED_ROLES[tag] || []).includes(role);
+}
+
+function roleAllowance(d, ctx, attrs) {
+  const tag = d.tag;
+  const at = d.attrs || {};
+  const has = name => Object.prototype.hasOwnProperty.call(at, name) || attrs.has(name);
+  let allowed = null;
+  let note = '';
+
+  if (ROLE_NEVER_ALLOWED.has(tag)) return { allowed: [], note: 'The W3C ARIA-in-HTML table does not permit a role on this element.' };
+
+  switch (tag) {
+    case 'a':
+      allowed = Object.prototype.hasOwnProperty.call(at, 'href') ? ['button','checkbox','menuitem','menuitemcheckbox','menuitemradio','option','radio','switch','tab','treeitem','link'] : null;
+      break;
+    case 'area':
+      allowed = Object.prototype.hasOwnProperty.call(at, 'href') ? ['link'] : ['button','link','generic'];
+      break;
+    case 'article': allowed = ['application','document','feed','main','none','presentation','region','article']; break;
+    case 'aside': allowed = ['complementary','feed','none','note','presentation','region','search']; break;
+    case 'audio': case 'video': allowed = ['application']; break;
+    case 'body': allowed = ['generic']; break;
+    case 'br': case 'wbr': allowed = ['none','presentation']; break;
+    case 'button':
+      allowed = ctx === 'select-first' ? [] : ['checkbox','combobox','gridcell','link','menuitem','menuitemcheckbox','menuitemradio','option','radio','separator','slider','switch','tab','treeitem','button'];
+      break;
+    case 'caption': allowed = ['caption']; break;
+    case 'datalist': allowed = ['listbox']; break;
+    case 'details': allowed = ['group']; break;
+    case 'dialog': allowed = ['alertdialog','dialog']; break;
+    case 'div': allowed = ctx === 'dl-child' ? ['none','presentation'] : null; break;
+    case 'dl': allowed = ['group','list','none','presentation']; break;
+    case 'dt': allowed = ['listitem']; break;
+    case 'embed': case 'iframe': allowed = ['application','document','img','image','none','presentation']; break;
+    case 'fieldset': allowed = ['none','presentation','radiogroup','group']; break;
+    case 'figcaption': allowed = ['group','none','presentation']; break;
+    case 'figure': allowed = ctx === 'caption' ? ['figure'] : null; break;
+    case 'footer': allowed = ctx === 'scoped' ? ['group','presentation','none','generic'] : ['group','presentation','none','contentinfo']; break;
+    case 'form': allowed = ['none','presentation','search','form']; break;
+    case 'header': allowed = ctx === 'scoped' ? ['group','none','presentation','generic'] : ['group','none','presentation','banner']; break;
+    case 'h1': case 'h2': case 'h3': case 'h4': case 'h5': case 'h6': allowed = ['none','presentation','tab','heading']; break;
+    case 'hr': allowed = ['none','presentation','separator']; break;
+    case 'html': allowed = ['document','generic']; break;
+    case 'img': {
+      const nonEmpty = name => Object.prototype.hasOwnProperty.call(at, name) ? String(at[name] ?? '').trim() !== '' : attrs.has(name);
+      const hasName = (typeof at.alt === 'string' && at.alt.trim() !== '') || nonEmpty('aria-label') || nonEmpty('aria-labelledby') || nonEmpty('title');
+      allowed = hasName ? IMG_ROLES : ['none','presentation','img','image'];
+      break;
+    }
+    case 'input': {
+      const rawType = String(at.type || 'text').toLowerCase();
+      const validTypes = ['button','checkbox','color','date','datetime-local','email','file','hidden','image','month','number','password','radio','range','reset','search','submit','tel','text','time','url','week'];
+      const type = validTypes.includes(rawType) ? rawType : 'text';
+      const hasList = has('list');
+      if (hasList && ['text','search','tel','url','email'].includes(type)) allowed = ['combobox'];
+      else switch (type) {
+        case 'button': allowed = BUTTON_LIKE_INPUT_ROLES; break;
+        case 'checkbox': allowed = ['menuitemcheckbox','option','switch','checkbox', ...(has('aria-pressed') ? ['button'] : [])]; break;
+        case 'radio': allowed = ['menuitemradio','radio']; break;
+        case 'image': allowed = INPUT_IMAGE_ROLES; break;
+        case 'reset': case 'submit': allowed = BUTTON_LIKE_INPUT_ROLES; break;
+        case 'range': allowed = ['slider']; break;
+        case 'number': allowed = ['spinbutton']; break;
+        case 'search': allowed = ['searchbox']; break;
+        case 'text': allowed = ['combobox','searchbox','spinbutton','textbox']; break;
+        case 'tel': case 'url': case 'email': allowed = ['textbox']; break;
+        default: allowed = [];
+      }
+      break;
+    }
+    case 'label': allowed = ctx === 'associated' ? [] : null; break;
+    case 'li': allowed = ctx === 'list' ? ['listitem'] : null; break;
+    case 'main': allowed = ['main']; break;
+    case 'math': allowed = ['math']; break;
+    case 'menu': case 'ol': case 'ul': allowed = LIST_CONTAINER_ROLES; break;
+    case 'meter': allowed = ['meter']; break;
+    case 'nav': allowed = ['menu','menubar','none','presentation','tablist','navigation']; break;
+    case 'object': allowed = ['application','document','img','image']; break;
+    case 'optgroup': allowed = ['group']; break;
+    case 'option': allowed = ['option']; break;
+    case 'progress': allowed = ['progressbar']; break;
+    case 'search': allowed = ['form','group','none','presentation','region','search']; break;
+    case 'section': allowed = SECTION_ROLES; break;
+    case 'select': allowed = d.role === 'listbox' ? ['listbox'] : ['menu','combobox']; break;
+    case 'selectedcontent': allowed = ctx === 'select-child' ? [] : null; break;
+    case 'summary': allowed = ctx === 'details' ? [] : null; break;
+    case 'td':
+      allowed = ctx === 'grid' ? ['gridcell'] : ctx === 'table' ? ['cell'] : null;
+      break;
+    case 'th':
+      allowed = ctx === 'grid' ? ['columnheader','rowheader','gridcell'] : ctx === 'table' ? ['columnheader','rowheader','cell'] : null;
+      break;
+    case 'textarea': allowed = ['textbox']; break;
+    case 'tr': allowed = ctx === 'table' ? ['row'] : null; break;
+    default: allowed = null;
+  }
+
+  if (allowed !== null && !allowed.length) note = 'This HTML element does not allow an explicit role in the selected context.';
+  else if (allowed !== null) note = 'The role must be one of the values allowed for this HTML element by ARIA in HTML.';
+  else note = 'ARIA in HTML permits any recognized role on this element.';
+  return { allowed, note };
+}
+
+function implicitRoleFor(d, ctx, attrs) {
+  const tag = d.tag, at = d.attrs || {};
+  const has = name => Object.prototype.hasOwnProperty.call(at, name) || attrs.has(name);
+  const nonEmpty = name => Object.prototype.hasOwnProperty.call(at, name) ? String(at[name] ?? '').trim() !== '' : attrs.has(name);
+  if (tag === 'td') return ctx === 'table' ? 'cell' : ctx === 'grid' ? 'gridcell' : null;
+  if (tag === 'th') return ctx === 'other' ? null : (String(at.scope || '').toLowerCase() === 'row' ? 'rowheader' : 'columnheader');
+  if (tag === 'tr') return ctx === 'table' ? 'row' : null;
+  if (tag === 'img') {
+    const hasName = (typeof at.alt === 'string' && at.alt.trim() !== '') || nonEmpty('aria-label') || nonEmpty('aria-labelledby') || nonEmpty('title');
+    return hasName ? 'img' : (typeof at.alt === 'string' && at.alt === '' ? 'presentation' : 'img');
+  }
+  // Correct several implicit-role mappings to match the current HTML-ARIA table.
+  if (tag === 'abbr' || tag === 'cite' || tag === 'dd' || tag === 'dt' || tag === 'kbd' || tag === 'label' || tag === 'legend' || tag === 'mark' || tag === 'rp' || tag === 'rt' || tag === 'ruby' || tag === 'var') return null;
+  if (tag === 'code') return 'code';
+  if (tag === 'html') return 'generic';
+  if (tag === 'section') return nonEmpty('aria-label') || nonEmpty('aria-labelledby') || nonEmpty('title') ? 'region' : 'generic';
+  if (tag === 'selectedcontent') return 'generic';
+  if (d.role) return d.role;
+  if (tag === 'address' || tag === 'hgroup') return 'group';
+  if (tag === 'blockquote') return 'blockquote';
+  if (tag === 'article') return 'article';
+  if (tag === 'aside') return 'complementary';
+  if (tag === 'del' || tag === 's') return 'deletion';
+  if (tag === 'dfn') return 'term';
+  if (tag === 'em') return 'emphasis';
+  if (tag === 'fieldset') return 'group';
+  if (tag === 'figure') return 'figure';
+  if (tag === 'i' || tag === 'div' || tag === 'span' || tag === 'pre' || tag === 'small' || tag === 'q' || tag === 'samp' || tag === 'b' || tag === 'bdi' || tag === 'bdo' || tag === 'data' || tag === 'u') return 'generic';
+  if (tag === 'header') return ctx === 'scoped' ? 'generic' : 'banner';
+  if (tag === 'footer') return ctx === 'scoped' ? 'generic' : 'contentinfo';
+  if (/^h[1-6]$/.test(tag)) return 'heading';
+  if (tag === 'html' || tag === 'body') return 'generic';
+  if (tag === 'ins') return 'insertion';
+  if (tag === 'menu' || tag === 'ol' || tag === 'ul') return 'list';
+  if (tag === 'output') return 'status';
+  if (tag === 'p') return 'paragraph';
+  if (tag === 'sub') return 'subscript';
+  if (tag === 'strong') return 'strong';
+  if (tag === 'sup') return 'superscript';
+  if (tag === 'svg') return 'graphics-document';
+  if (tag === 'table') return 'table';
+  if (tag === 'tbody' || tag === 'tfoot' || tag === 'thead') return 'rowgroup';
+  if (tag === 'time') return 'time';
+  if (tag === 'tr') return 'row';
+  if (tag === 'img') return (typeof at.alt === 'string' && at.alt === '') ? 'presentation' : 'img';
+  if (tag === 'address') return 'group';
+  return null;
+}
+
+function checkRole(d, rr, ctx, attrNames = []) {
+  if (!rr || !rr.role) {
+    const implicit = implicitRoleFor(d, ctx, new Set(attrNames));
+    return {
+      status: 'empty', label: 'No explicit role',
+      why: implicit ? `No explicit ~role~ was provided. The element uses its implicit ~${implicit}~ role.` : 'No explicit role was provided. The element keeps its native HTML semantics.',
+      fix: '', warns: []
+    };
+  }
+  if (rr.abstract) return {
+    status: 'no', label: 'Abstract role',
+    why: `~${rr.role}~ is an abstract WAI-ARIA role. Authors MUST NOT use abstract roles in content.`,
+    fix: 'Choose a concrete role, or remove the role and keep the element’s native semantics.', warns: []
+  };
+  if (rr.unknown) {
+    const dpub = String(rr.role).startsWith('doc-');
+    return {
+      status: 'unknown', label: 'Unrecognized role',
+      why: dpub ? `~${rr.role}~ belongs to the Digital Publishing ARIA module, which this checker does not model. Some Digital Publishing roles are conditionally allowed by ARIA in HTML, but compatibility is not evaluated here.` : `~${rr.role}~ is not a role recognized by this checker’s WAI-ARIA role model.`,
+      fix: 'Use a role defined by WAI-ARIA, or verify the role against the relevant ARIA module.', warns: []
+    };
+  }
+
+  const attrs = new Set(attrNames);
+  const policy = roleAllowance(d, ctx, attrs);
+  const role = rr.role;
+  const implicit = implicitRoleFor(d, ctx, attrs);
+  const warns = [];
+  if (rr.unknownTokens && rr.unknownTokens.length) warns.push(`Unrecognized or abstract role token(s) are invalid fallbacks: ${rr.unknownTokens.map(t => `~${t}~`).join(', ')}.`);
+  if (role === 'generic') warns.push('The ~generic~ role is intended mainly for user-agent implementations and SHOULD NOT be used by authors.');
+  if (ROLE_DEPRECATED.has(role)) warns.push(`The ~${role}~ role is deprecated in WAI-ARIA 1.2.`);
+
+  if (policy.allowed !== null && !policy.allowed.includes(role)) {
+    const permitted = policy.allowed.length ? ` Allowed role values for this context: ${policy.allowed.map(r => `~${r}~`).join(', ')}.` : '';
+    return {
+      status: 'no', label: 'Not allowed',
+      why: `The ~${role}~ role is not permitted on ~<${d.tag}>~ in the selected context. ${policy.note}${permitted}`,
+      fix: policy.allowed.length ? `Use one of the permitted roles, or choose an HTML element that supports ~${role}~.` : 'Remove the role, or use an element whose native semantics can be overridden in this way.',
+      warns
+    };
+  }
+
+  const equivalent = role === implicit || (['none','presentation'].includes(role) && ['none','presentation'].includes(implicit)) || (['img','image'].includes(role) && ['img','image'].includes(implicit));
+  if (equivalent) warns.push(`~role="${role}"~ repeats the implicit role of ~<${d.tag}>~, so the role attribute is redundant. W3C advises against redundant role declarations.`);
+  else if (roleIsNotRecommended(d, role, ctx)) warns.push(`W3C allows ~role="${role}"~ here but marks it as not recommended for ~<${d.tag}>~.`);
+  return {
+    status: 'ok', label: 'Compatible',
+    why: policy.allowed === null
+      ? `~role="${role}"~ is allowed on ~<${d.tag}>~. ${policy.note}`
+      : `~role="${role}"~ is one of the roles permitted on ~<${d.tag}>~ in the selected context.`,
+    fix: '', warns
+  };
+}
+
+function describeElement(tag, at, ctx) {
+  const has = k => Object.prototype.hasOwnProperty.call(at, k);
+  const T = '<' + tag + '>';
+  const d = { tag, attrs: at, role: null, prohibit: [], only: null, onlyMsg: '', onlyFix: '', noAria: false, notRendered: false, borrow: null, extra: [], discourage: {}, forbid: {}, notes: [] };
+
+  if (tag.includes('-')) {
+    d.role = 'generic';
+    d.notes.push(`~${T}~ is a custom element. Without a role it is treated as generic.`);
+    return d;
+  }
+  if (NOT_RENDERED.includes(tag)) { d.notRendered = true; return d; }
+  if (/^h[1-6]$/.test(tag)) {
+    d.role = 'heading';
+    d.discourage['aria-level'] = `~${T}~ already has level ${tag[1]}. If you set aria-level, it must be ${tag[1]}.`;
+    return d;
+  }
+  if (tag === 'body') {
+    d.role = 'generic';
+    d.forbid['aria-hidden'] = { msg: 'Authors must not set aria-hidden="true" on the body element.', fix: 'Hide a wrapper element inside the body instead.', unlessValue: 'false' };
+    return d;
+  }
+  if (['abbr','cite','kbd','mark','rp','rt','var'].includes(tag)) { d.prohibit = NAMING; return d; }
+  if (tag === 'ruby') return d;
+  if (tag === 'br') { d.only = ['aria-hidden']; d.onlyMsg = '<br> only allows the global aria-hidden attribute.'; return d; }
+  if (tag === 'selectedcontent') { d.role = 'generic'; if (ctx === 'select-child') d.noAria = true; return d; }
+  if (tag === 'datalist') { d.role = 'listbox'; d.noAria = true; return d; }
+  if (GENERIC_TAGS.includes(tag)) { d.role = 'generic'; return d; }
+  if (NO_ROLE.includes(tag)) { return d; }
+  if (tag === 'figcaption' || tag === 'label' || tag === 'legend') { d.prohibit = NAMING; return d; }
+  if (tag === 'wbr' || tag === 'picture') {
+    d.only = ['aria-hidden'];
+    d.onlyMsg = `~${T}~ only allows the global ~aria-hidden~ attribute.`;
+    return d;
+  }
+
+  switch (tag) {
+    case 'button':
+      if (ctx === 'select-first') d.noAria = true;
+      d.role = 'button';
+      return d;
+    case 'a':
+    case 'area':
+      if (has('href')) {
+        d.role = 'link';
+        d.discourage['aria-disabled'] = `Avoid aria-disabled on ~${T}~ with an href. Use a placeholder link without href instead.`;
+      } else {
+        d.role = 'generic';
+        d.notes.push(`Without an href, ~${T}~ is not a link and has the generic role. Add an href to make it a link.`);
+      }
+      return d;
+    case 'header':
+      d.role = ctx === 'scoped' ? 'generic' : 'banner';
+      return d;
+    case 'footer':
+      d.role = ctx === 'scoped' ? 'generic' : 'contentinfo';
+      return d;
+    case 'li':
+      d.role = ctx === 'other' ? 'generic' : 'listitem';
+      return d;
+    case 'td':
+      d.role = ctx === 'grid' ? 'gridcell' : ctx === 'table' ? 'cell' : null;
+      return d;
+    case 'th':
+      d.role = ctx === 'other' ? null : (String(at.scope || '').toLowerCase() === 'row' ? 'rowheader' : 'columnheader');
+      return d;
+    case 'tr':
+      d.role = ctx === 'table' ? 'row' : null;
+      return d;
+    case 'summary':
+      d.extra = ['aria-disabled', 'aria-haspopup'];
+      return d;
+    case 'dd':
+      d.borrow = 'definition';
+      return d;
+    case 'dt':
+      d.borrow = 'listitem';
+      return d;
+    case 'section': {
+      const named = String(at['aria-label'] ?? '').trim() !== '' || String(at['aria-labelledby'] ?? '').trim() !== '' || String(at.title ?? '').trim() !== '';
+      d.role = named ? 'region' : 'generic';
+      d.notes.push('A section exposes the region role only when it has an accessible name. This checker can see naming attributes but cannot verify that aria-labelledby references a valid element.');
+      return d;
+    }
+    case 'form':
+      d.role = 'form';
+      d.notes.push('A form only becomes a landmark when it has an accessible name.');
+      return d;
+    case 'img': {
+      const named = (typeof at.alt === 'string' && at.alt.trim() !== '') || String(at['aria-label'] ?? '').trim() !== '' || String(at['aria-labelledby'] ?? '').trim() !== '' || String(at.title ?? '').trim() !== '';
+      if (has('alt') && at.alt === '' && !named) {
+        d.role = 'presentation';
+        d.only = ['aria-hidden'];
+        d.onlyMsg = 'An empty alt with no other accessible name marks the image as decorative, so only ~aria-hidden~ is allowed on it.';
+        d.onlyFix = 'If the image carries meaning, give it an accessible name. Otherwise leave the ARIA role and naming attributes off.';
+      } else {
+        d.role = 'img';
+        if (!has('alt') && !named) d.notes.push('This image has no alt attribute or other accessible name. Add appropriate alt text or an accessible name.');
+      }
+      return d;
+    }
+    case 'option':
+      d.role = 'option';
+      d.discourage['aria-selected'] = 'Avoid aria-selected on option. The browser tracks selection natively.';
+      return d;
+    case 'progress':
+      d.role = 'progressbar';
+      d.discourage['aria-valuemax'] = 'Avoid aria-valuemax on progress. Use the native max attribute.';
+      return d;
+    case 'meter':
+      d.role = 'meter';
+      d.discourage['aria-valuemax'] = 'Avoid aria-valuemax on meter. Use the native max attribute.';
+      d.discourage['aria-valuemin'] = 'Avoid aria-valuemin on meter. Use the native min attribute.';
+      return d;
+    case 'select': {
+      const multi = has('multiple') || (parseInt(at.size, 10) > 1);
+      d.role = multi ? 'listbox' : 'combobox';
+      d.discourage['aria-multiselectable'] = 'Avoid aria-multiselectable on select. Use the native multiple attribute.';
+      return d;
+    }
+    case 'input': {
+      const t = String(at.type || 'text').toLowerCase();
+      const list = has('list');
+      const textual = { text: 'textbox', search: 'searchbox', tel: 'textbox', url: 'textbox', email: 'textbox' };
+      if (t in textual || !['number','range','checkbox','radio','button','submit','reset','image','hidden','color','file','date','datetime-local','month','time','week','password'].includes(t)) {
+        d.role = list ? 'combobox' : (textual[t] || 'textbox');
+        if (list) d.discourage['aria-haspopup'] = 'Avoid aria-haspopup on an input with a list attribute. The list already implies a popup.';
+        return d;
+      }
+      switch (t) {
+        case 'number': d.role = 'spinbutton'; break;
+        case 'range':
+          d.role = 'slider';
+          d.discourage['aria-valuemax'] = 'Avoid aria-valuemax on input type="range". Use the native max attribute.';
+          d.discourage['aria-valuemin'] = 'Avoid aria-valuemin on input type="range". Use the native min attribute.';
+          break;
+        case 'checkbox':
+        case 'radio':
+          d.role = t;
+          d.forbid['aria-checked'] = { msg: `Authors must not use aria-checked on <input type="${t}">. The native checked state is exposed already.`, fix: 'Remove aria-checked and use the checked attribute.' };
+          break;
+        case 'button': case 'submit': case 'reset': case 'image': d.role = 'button'; break;
+        case 'hidden': d.noAria = true; break;
+        case 'color': d.extra = ['aria-disabled']; break;
+        case 'file': d.extra = ['aria-disabled', 'aria-invalid', 'aria-required']; break;
+        default: d.borrow = 'textbox'; // date, datetime-local, month, time, week, password
+      }
+      return d;
+    }
+    default:
+      if (SIMPLE[tag]) {
+        d.role = SIMPLE[tag];
+        if (tag === 'time') d.prohibit = NAMING;
+      }
+      return d;
+  }
+}
+
+function pickRole(raw) {
+  const toks = String(raw || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!toks.length) return { role: null, tokens: [] };
+  const valid = toks.find(t => R[t] && !ABSTRACT.has(t));
+  if (valid) return { role: valid, tokens: toks, unknownTokens: toks.filter(t => !R[t] || ABSTRACT.has(t)) };
+  const abs = toks.find(t => ABSTRACT.has(t));
+  if (abs) return { role: abs, abstract: true, tokens: toks };
+  return { role: toks[0], unknown: true, tokens: toks };
+}
+
+function parseTag(src) {
+  let s = String(src || '').trim();
+  if (!s) return null;
+  s = s.replace(/^</, '').replace(/\/?>\s*$/, '').trim();
+  s = s.replace(/\[([^\]=\s]+)(?:=["']?([^\]"']*)["']?)?\]/g, ' $1="$2"');
+  const m = s.match(/^([A-Za-z][A-Za-z0-9-]*)([\s\S]*)$/);
+  if (!m) return { tag: '', raw: s, attrs: {} };
+  const attrs = {};
+  const re = /([^\s=\/"'<>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  let x;
+  while ((x = re.exec(m[2]))) {
+    const v = x[2] !== undefined ? x[2] : (x[3] !== undefined ? x[3] : (x[4] !== undefined ? x[4] : ''));
+    attrs[x[1].toLowerCase()] = v;
+  }
+  return { tag: m[1].toLowerCase(), attrs };
+}
+
+function parseAttrs(fieldSrc, tagAttrs) {
+  const out = [];
+  const seen = new Set();
+  const push = (name, value) => { if (!seen.has(name)) { seen.add(name); out.push({ name, value }); } };
+  const re = /(aria-[a-z]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s,;]+)))?/gi;
+  let m, any = false;
+  const src = String(fieldSrc || '');
+  while ((m = re.exec(src))) {
+    any = true;
+    push(m[1].toLowerCase(), m[2] !== undefined ? m[2] : (m[3] !== undefined ? m[3] : m[4]));
+  }
+  if (!any) {
+    const bare = src.trim().toLowerCase();
+    if (/^[a-z]+$/.test(bare)) push('aria-' + bare, undefined);
+  }
+  Object.keys(tagAttrs || {}).forEach(k => { if (k.startsWith('aria-')) push(k, tagAttrs[k]); });
+  return out;
+}
+
+function lev(a, b) {
+  const m = [...Array(b.length + 1).keys()];
+  for (let i = 1; i <= a.length; i++) {
+    let p = m[0]; m[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const t = m[j];
+      m[j] = Math.min(m[j] + 1, m[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1));
+      p = t;
+    }
+  }
+  return m[b.length];
+}
+function suggest(a) {
+  let best = null, bd = 3;
+  for (const k of ATTR_NAMES) { const dist = lev(a, k); if (dist < bd) { bd = dist; best = k; } }
+  return best;
+}
+
+function rolesSupporting(attr) {
+  if (GLOBAL.includes(attr)) return null;
+  return CONCRETE_ROLES.filter(r => collect(r).has(attr) && !(R[r].prohibit || []).includes(attr));
+}
+function roleList(roles) {
+  const shown = roles.slice(0, 14).map(r => `~${r}~`).join(', ');
+  return roles.length > 14 ? `${shown} and ${roles.length - 14} more` : shown;
+}
+
+function check(d, rr, attr, value) {
+  const res = { attr, status: 'ok', why: '', fix: '', warns: [], scope: '' };
+  const info = ATTRS[attr];
+  const tag = `~<${d.tag}>~`;
+  const explicit = rr.role || null;
+  const role = explicit || d.role;
+  const fail = (why, fix) => { res.status = 'no'; res.why = why; res.fix = fix || ''; return res; };
+
+  if (!info) {
+    res.status = 'unknown';
+    res.why = `~${attr}~ is not an ARIA attribute defined in ARIA 1.2.`;
+    const s = suggest(attr);
+    if (s) res.fix = `Did you mean ~${s}~?`;
+    return res;
+  }
+  if (rr.abstract) return fail(`~${explicit}~ is an abstract role. Authors must not use abstract roles.`, 'Pick a concrete role such as ~button~, ~checkbox~ or ~group~.');
+  if (d.noAria) return fail(`${tag} does not allow any aria-* attribute.`, 'Remove the attribute.');
+  if (d.only && !d.only.includes(attr)) return fail(d.onlyMsg, d.onlyFix);
+  const fb = d.forbid[attr];
+  if (fb && !(fb.unlessValue !== undefined && value === fb.unlessValue)) return fail(fb.msg, fb.fix);
+
+  const ownProhibit = explicit ? (R[explicit].prohibit || []) : [].concat(d.role ? (R[d.role].prohibit || []) : [], d.prohibit);
+  if (ownProhibit.some(p => p === attr || EQ[attr] === p)) {
+    const list = [...new Set(ownProhibit)].map(x => `~${x}~`).join(', ');
+    const roleProhibits = role && (R[role].prohibit || []).some(p => p === attr || EQ[attr] === p);
+    let why;
+    if (explicit) why = `The ~${explicit}~ role prohibits ${list}, so ~${attr}~ is not allowed with ~role="${explicit}"~.`;
+    else if (roleProhibits && role === 'generic') why = `${tag} has the generic role, and ARIA 1.2 prohibits ${list} on generic elements.`;
+    else if (roleProhibits) why = `${tag} has the implicit role ~${role}~, which prohibits ${list}.`;
+    else why = `ARIA in HTML marks ${tag} as "naming prohibited", so ~${attr}~ is not allowed on it.`;
+    let fix;
+    if ((d.tag === 'a' || d.tag === 'area') && !explicit) fix = `Add an ~href~ so it becomes a link, which can be named.`;
+    else if (role === 'generic' || explicit === 'generic') fix = 'Use an element with built-in meaning (for example ~button~, ~nav~, ~section~ or ~ul~), or give it a role that can be named, such as ~role="group"~, ~role="region"~ or ~role="img"~.';
+    else fix = 'Remove the attribute, or use an element or role that can be named.';
+    return fail(why, fix);
+  }
+
+  const allowed = new Set(role ? collect(role) : GLOBAL);
+  if (!explicit && d.borrow) collect(d.borrow).forEach(a => allowed.add(a));
+  d.extra.forEach(a => allowed.add(a));
+
+  if (!allowed.has(attr)) {
+    let why;
+    if (!role) why = `${tag} has no corresponding ARIA role, so only global attributes apply. ~${attr}~ is not global.`;
+    else if (explicit) why = `The ~${explicit}~ role does not support ~${attr}~.`;
+    else why = `${tag} has the implicit role ~${role}~, which does not support ~${attr}~.`;
+    const roles = rolesSupporting(attr);
+    let fix = '';
+    if (roles && roles.length) fix = `Roles that support ~${attr}~: ${roleList(roles)}. Use an element with one of these roles, or add the matching ~role~.`;
+    if (DEPRECATED_GLOBAL.includes(attr)) fix += ' In ARIA 1.1 this attribute was global. ARIA 1.2 deprecated that, so it now only applies to the roles above.';
+    return fail(why, fix.trim());
+  }
+
+  res.scope = GLOBAL.includes(attr) ? 'global' : 'role';
+  if (res.scope === 'global') {
+    res.why = `~${attr}~ is a global ARIA attribute, and ${role ? (explicit ? `~role="${explicit}"~` : `the implicit ~${role}~ role of ${tag}`) : `${tag}`} does not prohibit it.`;
+    if (NAMING.includes(attr)) res.why += ' It gives the element an accessible name.';
+  } else if (role && collect(role).has(attr)) {
+    res.why = `~${attr}~ is supported by the ~${role}~ role${explicit ? '.' : `, which ${tag} has by default.`}`;
+    if ((R[role].req || []).includes(attr)) res.why += ' It is required for this role.';
+  } else {
+    res.why = `ARIA in HTML allows ~${attr}~ on ${tag}, even though the element has no matching role.`;
+  }
+  if (d.discourage[attr]) res.warns.push(d.discourage[attr]);
+  if (info.deprecated) res.warns.push(info.deprecated);
+  if (info.draft) res.warns.push(info.draft);
+  if (d.notRendered) res.warns.push(`${tag} is not rendered, so the attribute has no effect.`);
+  return res;
+}
+
+function allowedAttrs(d, rr) {
+  return ATTR_NAMES.filter(a => !ATTRS[a].deprecated && check(d, rr, a, undefined).status === 'ok');
+}
+
+const API = { GLOBAL, ATTRS, ATTR_NAMES, R, ABSTRACT, CONCRETE_ROLES, KNOWN_TAGS, collect, ctxOptions, describeElement, pickRole, parseTag, parseAttrs, check, allowedAttrs, rolesSupporting, checkRole, roleAllowance, implicitRoleFor };
+/*LOGIC-END*/
+
+(function () {
+  const $ = id => document.getElementById(id);
+  const els = { el: $('el'), at: $('at'), rl: $('rl'), ctx: $('ctx'), ctxWrap: $('ctxWrap'), out: $('out'), status: $('status') };
+  if (!document.documentElement.getAttribute('lang')) document.documentElement.setAttribute('lang', 'en');
+
+  // Screen reader announcement: one short sentence, sent shortly after typing stops.
+  // The full result stays in the page and is not read out on every keystroke.
+  let statusTimer = 0, booted = false;
+  function announce(text) {
+    if (!booted) return; // stay quiet on page load
+    clearTimeout(statusTimer);
+    statusTimer = setTimeout(() => { els.status.textContent = ''; setTimeout(() => { els.status.textContent = text; }, 30); }, 600);
+  }
+  // Marks a field as having an error and ties the message to it. Clears the error when none is given.
+  function setFieldError(field, msgId) {
+    if (msgId) { field.setAttribute('aria-invalid', 'true'); field.setAttribute('aria-describedby', 'hint ' + msgId); }
+    else { field.removeAttribute('aria-invalid'); field.setAttribute('aria-describedby', 'hint'); }
+  }
+
+  const SVG = {
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    no: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    unknown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.3 9.2a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2 1-1.2 1.8M12 17.5h.01"/></svg>'
+  };
+
+  function h(tag, props, ...kids) {
+    const n = document.createElement(tag);
+    if (props) for (const [k, v] of Object.entries(props)) {
+      if (v === false || v == null) continue;
+      if (k === 'class') n.className = v;
+      else if (k === 'html') n.innerHTML = v;
+      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? '' : v);
+    }
+    // Children may contain nested arrays (for example, comma-separated ARIA attributes).
+    // Flatten them fully so DOM nodes are appended rather than stringified as [object ...].
+    kids.flat(Infinity).forEach(c => {
+      if (c == null || c === false) return;
+      n.append(c.nodeType ? c : document.createTextNode(String(c)));
+    });
+    return n;
+  }
+  // "~code~" marks a code span. Everything goes in as text nodes.
+  function md(text) {
+    return String(text).split('~').map((seg, i) => i % 2 ? h('code', null, seg) : seg);
+  }
+  const p = (text, cls) => h('p', { class: cls }, md(text));
+
+  // Datalists and examples
+  API.KNOWN_TAGS.forEach(t => $('dl-tags').append(h('option', { value: t })));
+  API.ATTR_NAMES.forEach(a => $('dl-attrs').append(h('option', { value: a })));
+  API.CONCRETE_ROLES.forEach(r => $('dl-roles').append(h('option', { value: r })));
+
+  const EXAMPLES = [
+    { el: 'div', at: 'aria-label', rl: '' },
+    { el: 'button', at: 'aria-label', rl: '' },
+    { el: 'div', at: 'aria-pressed', rl: 'button' },
+    { el: 'input type="checkbox"', at: 'aria-checked', rl: '' },
+    { el: 'a', at: 'aria-label', rl: '' },
+    { el: 'a href="#"', at: 'aria-label', rl: '' },
+    { el: 'img alt=""', at: 'aria-expanded', rl: '' },
+    { el: 'section', at: 'aria-labelledby', rl: '' }
+  ];
+  EXAMPLES.forEach(ex => {
+    const label = '<' + ex.el.split(/\s/)[0] + (ex.el.includes(' ') ? ' …' : '') + '>' + (ex.rl ? ' role=' + ex.rl : '') + ' + ' + ex.at;
+    $('examples').append(h('button', { type: 'button', class: 'ex', onclick: () => { els.el.value = ex.el; els.at.value = ex.at; els.rl.value = ex.rl; update(); } }, label));
+  });
+
+  function syncCtx(tag) {
+    const opts = tag ? API.ctxOptions(String(tag).toLowerCase()) : null;
+
+    if (!opts || !opts.length) {
+      els.ctxWrap.hidden = true;
+      els.ctx.replaceChildren();
+      return;
+    }
+
+    // Show the field whenever this element's implicit role depends on context.
+    // Rebuild options with DOM APIs for consistent behavior across browsers.
+    const current = els.ctx.value;
+    els.ctxWrap.hidden = false;
+    els.ctx.replaceChildren();
+
+    opts.forEach(([value, label]) => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = label;
+      els.ctx.appendChild(option);
+    });
+
+    // Preserve the previous choice when it exists for this element; otherwise
+    // select the first (native/default) context.
+    els.ctx.value = opts.some(([value]) => value === current) ? current : opts[0][0];
+  }
+
+  function verdictCard(state, word, pair) {
+    return h('div', { class: 'verdict', 'data-state': state },
+      h('div', { class: 'badge', html: SVG[state === 'empty' ? 'unknown' : state] }),
+      h('div', null, h('p', { class: 'word' }, word), pair ? h('p', { class: 'pair' }, md(pair)) : null));
+  }
+
+  function chipsSection(d, rr, tagLabel, current) {
+    const list = API.allowedAttrs(d, rr);
+    const role = rr.role || d.role;
+    const req = role && API.R[role] ? (API.R[role].req || []) : [];
+    // Activating a chip rebuilds the result, so focus moves to the same chip in the new result instead of dropping to the page.
+    const pick = a => {
+      els.at.value = a; update();
+      const again = els.out.querySelector('.chip[data-attr="' + a + '"]');
+      (again || els.at).focus();
+    };
+    const mk = a => h('button', { type: 'button', class: 'chip' + (req.includes(a) ? ' req' : ''), 'data-attr': a, 'aria-pressed': current.includes(a) ? 'true' : 'false', onclick: () => pick(a) },
+      a, req.includes(a) ? h('span', { class: 'sr-only' }, ' (required for this role)') : null);
+    const globals = list.filter(a => API.GLOBAL.includes(a));
+    const specific = list.filter(a => !API.GLOBAL.includes(a));
+    const sec = h('div', { class: 'allowed' },
+      h('h3', null, `${list.length} ARIA attributes allowed on `, h('code', null, tagLabel)));
+    if (specific.length) sec.append(h('div', { class: 'group' }, h('h4', null, role ? `Specific to the ${role} role` : 'Specific to this element'), h('div', { class: 'chips' }, specific.map(mk))));
+    sec.append(h('div', { class: 'group' }, h('h4', null, 'Global'), h('div', { class: 'chips' }, globals.length ? globals.map(mk) : h('span', { class: 'note' }, 'None'))));
+    if (req.length) sec.append(p('* Required for this role.', 'note'));
+    return sec;
+  }
+
+  function roleSection(d, rr, attrNames) {
+    const result = API.checkRole(d, rr, els.ctx.value, attrNames);
+    const badgeState = result.status === 'empty' ? 'unknown' : result.status;
+    const badgeLabel = result.status === 'empty' ? 'Implicit role' : result.label;
+    const sec = h('section', { class: 'role-check', 'aria-labelledby': 'role-check-title' },
+      h('div', { class: 'role-head' },
+        h('h3', { id: 'role-check-title' }, 'Role compatibility'),
+        h('span', { class: 'pill', 'data-state': badgeState }, badgeLabel)),
+      h('p', { id: rr.unknown ? 'err-rl' : null }, md(result.why)));
+    if (result.fix) sec.append(p(result.fix, 'fix'));
+    if (result.warns.length) sec.append(h('div', { class: 'warns' }, result.warns.map(w => p(w, 'warn'))));
+    return sec;
+  }
+
+  function factsSection(d, rr) {
+    const role = rr.role || d.role;
+    const roleText = rr.role ? `${rr.role} (from the role field)` : d.role ? `${d.role} (implicit)` : 'None (no corresponding role)';
+    const nameOk = API.check(d, rr, 'aria-label', undefined).status === 'ok';
+    const req = role && API.R[role] ? (API.R[role].req || []) : [];
+    const item = (k, v) => h('div', null, h('dt', null, k), h('dd', null, v));
+    return h('dl', { class: 'facts' },
+      item('Element', h('code', null, `<${d.tag}>`)),
+      item('Role used', roleText),
+      item('Accessible name', nameOk ? 'Can be set with aria-label' : 'Prohibited'),
+      item('Required attributes', req.length ? req.map((r, i) => [i ? ', ' : '', h('code', null, r)]) : 'None'));
+  }
+
+  function render(state, d, rr, results, tagLabel, attrNames) {
+    const out = els.out;
+    out.replaceChildren();
+    const card = h('div', { class: 'card' });
+    const current = results.map(r => r.attr);
+    if (results.length === 1) {
+      const r = results[0];
+      const word = r.status === 'ok' ? 'Compatible' : r.status === 'no' ? 'Not compatible' : 'Unknown attribute';
+      const pair = `~${tagLabel}~ ${rr.role ? `with ~role="${rr.role}"~ ` : ''}+ ~${r.attr}~`;
+      card.append(verdictCard(r.status, word, pair));
+      const body = h('div', { class: 'body' }, h('p', { id: r.status === 'unknown' ? 'err-at' : null }, md(r.why)));
+      if (r.fix) body.append(p(r.fix, 'fix'));
+      if (r.warns.length) body.append(h('div', { class: 'warns' }, r.warns.map(w => p(w, 'warn'))));
+      d.notes.forEach(n => body.append(p(n, 'note')));
+      card.append(body);
+    } else {
+      const okN = results.filter(r => r.status === 'ok').length;
+      const noN = results.length - okN;
+      const word = noN === 0 ? 'All compatible' : okN === 0 ? 'None compatible' : `${okN} compatible, ${noN} not`;
+      card.append(verdictCard(noN === 0 ? 'ok' : 'no', word, `~${tagLabel}~ ${rr.role ? `with ~role="${rr.role}"~ ` : ''}+ ${results.length} attributes`));
+      const ul = h('ul', { class: 'rows', role: 'list' });
+      const firstUnknown = results.find(r => r.status === 'unknown');
+      results.forEach(r => {
+        const label = r.status === 'ok' ? 'Compatible' : r.status === 'no' ? 'Not compatible' : 'Unknown';
+        const detail = h('div', { class: 'detail' }, h('p', { id: r === firstUnknown ? 'err-at' : null }, md(r.why)));
+        if (r.fix) detail.append(p(r.fix, 'fix'));
+        r.warns.forEach(w => detail.append(p(w, 'warn')));
+        ul.append(h('li', null,
+          h('span', { class: 'pill', 'data-state': r.status }, h('span', { html: SVG[r.status].replace('<svg ', '<svg width="12" height="12" ') }), label),
+          h('span', { class: 'attr' }, r.attr),
+          detail));
+      });
+      card.append(ul);
+      if (d.notes.length) card.append(h('div', { class: 'body' }, d.notes.map(n => p(n, 'note'))));
+    }
+    card.append(roleSection(d, rr, attrNames));
+    card.append(factsSection(d, rr));
+    card.append(chipsSection(d, rr, tagLabel, current));
+    out.append(card);
+  }
+
+  function messageCard(state, word, pair, text, fix, errId) {
+    els.out.replaceChildren();
+    const card = h('div', { class: 'card' }, verdictCard(state, word, pair));
+    const body = h('div', { class: 'body' }, h('p', { id: errId || null }, md(text)));
+    if (fix) body.append(p(fix, 'fix'));
+    card.append(body);
+    els.out.append(card);
+  }
+
+  function update() {
+    setFieldError(els.el, null); setFieldError(els.at, null); setFieldError(els.rl, null);
+    const tagInfo = API.parseTag(els.el.value);
+    syncCtx(tagInfo && tagInfo.tag);
+    if (!tagInfo || !tagInfo.tag) {
+      messageCard('empty', 'Enter an element', null, 'Type an HTML element such as ~div~, ~button~ or ~input type="checkbox"~.', 'Then add an ARIA attribute such as ~aria-label~.', 'err-el');
+      setFieldError(els.el, 'err-el');
+      announce('Enter an HTML element.');
+      return;
+    }
+    const tag = tagInfo.tag;
+    if (!API.KNOWN_TAGS.includes(tag) && !tag.includes('-')) {
+      messageCard('unknown', 'Unknown element', `~<${tag}>~`, `~<${tag}>~ is not an element in the current HTML standard. Custom elements need a hyphen in their name, for example ~my-widget~.`, null, 'err-el');
+      setFieldError(els.el, 'err-el');
+      announce(`Unknown element ${tag}. It is not in the HTML standard.`);
+      return;
+    }
+    const list = API.parseAttrs(els.at.value, tagInfo.attrs);
+    const ariaValues = Object.fromEntries(list.map(a => [a.name, a.value === undefined ? '__unspecified__' : a.value]));
+    const elementAttrs = { ...tagInfo.attrs, ...ariaValues };
+    const d = API.describeElement(tag, elementAttrs, els.ctx.value);
+    const rr = API.pickRole(els.rl.value.trim() || tagInfo.attrs.role || '');
+    const attrNames = [...new Set([...Object.keys(elementAttrs), ...list.map(a => a.name)])];
+    const tagLabel = `<${tag}>`;
+
+    if (rr.unknown) {
+      els.out.replaceChildren();
+      const card = h('div', { class: 'card' });
+      card.append(roleSection(d, rr, attrNames));
+      card.append(h('div', { class: 'body' }, p('Attribute compatibility is not evaluated because the supplied role is not in the checker’s supported role model.'), p('Use a recognized WAI-ARIA role to check its supported attributes.', 'fix')));
+      els.out.append(card);
+      setFieldError(els.rl, 'err-rl');
+      announce(`Unrecognized role ${rr.role}. Attributes were not checked.`);
+      return;
+    }
+
+    if (!list.length) {
+      els.out.replaceChildren();
+      const card = h('div', { class: 'card' }, verdictCard('empty', 'Add an attribute', `~${tagLabel}~ + ?`),
+        h('div', { class: 'body' }, p('Type an ARIA attribute such as ~aria-label~, or pick one of the attributes allowed on this element below.')));
+      card.append(roleSection(d, rr, attrNames));
+      card.append(factsSection(d, rr));
+      card.append(chipsSection(d, rr, tagLabel, []));
+      els.out.append(card);
+      announce(`${tagLabel}: add an ARIA attribute to check it.`);
+      return;
+    }
+    const results = list.map(a => API.check(d, rr, a.name, a.value));
+    render(null, d, rr, results, tagLabel, attrNames);
+    if (results.some(r => r.status === 'unknown')) setFieldError(els.at, 'err-at');
+
+    // One-sentence summary for screen readers.
+    const roleResult = API.checkRole(d, rr, els.ctx.value, attrNames);
+    const word = { ok: 'compatible', no: 'not compatible', unknown: 'unknown attribute' };
+    const attrPart = results.length === 1
+      ? `${tagLabel} with ${results[0].attr}: ${word[results[0].status]}.`
+      : `${tagLabel}: ${results.filter(r => r.status === 'ok').length} of ${results.length} attributes compatible.`;
+    const rolePart = roleResult.status === 'empty' ? '' : ` Role ${rr.role}: ${roleResult.status === 'ok' ? 'compatible' : roleResult.status === 'no' ? 'not compatible' : 'not recognized'}.`;
+    announce(attrPart + rolePart);
+  }
+
+  ['el', 'at', 'rl'].forEach(id => els[id].addEventListener('input', update));
+  els.ctx.addEventListener('input', update);
+  els.ctx.addEventListener('change', update);
+  $('f').addEventListener('submit', e => e.preventDefault());
+  update();
+  booted = true;
+})();
+</script>
+
+</body></html>
