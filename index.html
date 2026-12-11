@@ -22,6 +22,8 @@
   --no-bg: #fcebe8;
   --warn: #85500a;
   --warn-bg: #fff1d4;
+  --info: #243aa6;
+  --info-bg: #e5e9fb;
   --f-head: "Space Grotesk", system-ui, sans-serif;
   --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --f-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -31,6 +33,7 @@
     --bg: #0e1317; --surface: #161d23; --ink: #e7edf2; --muted: #98a5b1; --line: #28323b; --field: #7f8d9a; --chip: #212b33;
     --accent: #93a1ff; --accent-ink: #0e1317;
     --ok: #62d392; --ok-bg: #112a1d; --no: #ff8f85; --no-bg: #2f1715; --warn: #f1c35c; --warn-bg: #2a2110;
+    --info: #b3bdff; --info-bg: #1b2350;
     color-scheme: dark;
   }
 }
@@ -38,6 +41,7 @@
   --bg: #0e1317; --surface: #161d23; --ink: #e7edf2; --muted: #98a5b1; --line: #28323b; --field: #7f8d9a; --chip: #212b33;
   --accent: #93a1ff; --accent-ink: #0e1317;
   --ok: #62d392; --ok-bg: #112a1d; --no: #ff8f85; --no-bg: #2f1715; --warn: #f1c35c; --warn-bg: #2a2110;
+  --info: #b3bdff; --info-bg: #1b2350;
   color-scheme: dark;
 }
 
@@ -64,8 +68,38 @@ h1 { margin: 0; font-family: var(--f-head); font-weight: 600; font-size: clamp(1
 .lede { margin: 0; color: var(--muted); max-width: 60ch; }
 
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
-.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
-.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.fields { display: flex; flex-wrap: wrap; gap: 16px 14px; }
+.field { flex: 1 1 220px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field-wide { flex-basis: 100%; }
+
+/* The attribute field: a large entry row, then a tray of the attributes added so far. */
+.tagbox { background: var(--bg); border: 1px solid var(--field); border-radius: 10px; overflow: hidden; }
+.tagbox:has(input[aria-invalid="true"]) { border-color: var(--no); box-shadow: 0 0 0 1px var(--no); }
+.tag-entry { display: flex; align-items: stretch; }
+.tag-entry input { flex: 1 1 auto; border: 0; border-radius: 0; background: transparent; padding: 14px 16px; min-height: 52px; }
+.tag-entry input[aria-invalid="true"] { border: 0; padding: 14px 16px; }
+.tag-entry input:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.add-btn { flex: none; min-width: 72px; border: 0; border-left: 1px solid var(--field); background: var(--accent); color: var(--accent-ink); font: inherit; font-size: 14px; font-weight: 600; padding: 0 20px; cursor: pointer; }
+.add-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: -5px; }
+.tag-area { border-top: 1px solid var(--field); background: var(--surface); padding: 12px 14px; min-height: 58px; display: flex; align-items: center; }
+.tags { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+.tag { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-width: 0; padding: 3px 3px 3px 11px; border: 1px solid currentColor; border-radius: 999px; font-size: 13.5px; }
+.tag[data-state="ok"] { background: var(--ok-bg); color: var(--ok); }
+.tag[data-state="no"] { background: var(--no-bg); color: var(--no); }
+.tag[data-state="unknown"] { background: var(--warn-bg); color: var(--warn); }
+.tag[data-state="none"] { background: var(--chip); color: var(--ink); border-color: var(--field); }
+.tag-ico { flex: none; display: grid; }
+.tag-ico svg { width: 14px; height: 14px; }
+.tag-text { font-family: var(--f-mono); font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
+.tag-name { font-weight: 600; }
+.tag-val { font-weight: 400; }
+.tag-src { flex: none; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; border: 1px solid currentColor; border-radius: 4px; padding: 0 5px; }
+.tag-x { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; display: grid; place-items: center; }
+.tag-x:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
+.tag-x svg { width: 12px; height: 12px; }
+.tags-empty { margin: 0; color: var(--muted); font-size: 13.5px; }
+.field-help { margin: 0; font-size: 13px; color: var(--muted); max-width: 70ch; }
+.field-error { margin: 0; font-size: 13.5px; font-weight: 600; color: var(--no); }
 /* Keep the conditional context field hidden even though .field uses display:flex. */
 #ctxWrap[hidden] { display: none !important; }
 .field label { font-size: 13px; font-weight: 600; }
@@ -99,6 +133,9 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
   .ex, .chip, input, select { border-color: ButtonText; }
   input[aria-invalid="true"] { border-color: Mark; }
   .verdict, .pill, .warn { border: 1px solid CanvasText; }
+  .tagbox, .tag-area, .tag { border-color: CanvasText; }
+  .add-btn { border: 1px solid ButtonText; }
+  .tag-x { border: 1px solid ButtonText; }
 }
 
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
@@ -114,6 +151,8 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 .verdict[data-state="unknown"], .verdict[data-state="empty"] { background: var(--warn-bg); color: var(--warn); }
 .verdict[data-state="unknown"] .badge, .verdict[data-state="empty"] .badge { color: var(--warn); }
 .verdict .pair code { background: transparent; padding: 0; color: inherit; }
+.verdict .headline { margin: 8px 0 0; font-size: 14.5px; font-weight: 600; max-width: 56ch; }
+.verdict .headline code { background: transparent; padding: 0; color: inherit; }
 
 .role-check { padding: 16px 20px 18px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
 .role-check .role-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -135,6 +174,28 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 .pill[data-state="ok"] { background: var(--ok-bg); color: var(--ok); }
 .pill[data-state="no"] { background: var(--no-bg); color: var(--no); }
 .pill[data-state="unknown"] { background: var(--warn-bg); color: var(--warn); }
+.pill[data-state="info"] { background: var(--info-bg); color: var(--info); }
+.pill[data-state="tip"] { background: var(--chip); color: var(--ink); }
+
+/* How the attributes work together */
+.combo { padding: 16px 20px 18px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; }
+.combo h3 { margin: 0; font-family: var(--f-head); font-size: 1rem; font-weight: 600; }
+.combo p { margin: 0; max-width: 68ch; }
+.finds { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.finds > li { display: grid; grid-template-columns: 6.75rem minmax(0, 1fr); gap: 6px 14px; align-items: start; }
+.finds > li > .pill { justify-self: start; }
+.finds .detail { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.finds .ftitle { font-weight: 600; }
+.finds .ftext { color: var(--muted); }
+.order-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; margin: 4px 0 0; }
+.order { margin: 0; padding-left: 1.5em; display: flex; flex-direction: column; gap: 8px; }
+.order li { padding-left: 4px; min-width: 0; }
+.order .oline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.order .ostate { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 1px 9px; }
+.order .ostate[data-use="used"] { background: var(--ok-bg); color: var(--ok); }
+.order .ostate[data-use="fallback"] { background: var(--warn-bg); color: var(--warn); }
+.order .ostate[data-use="ignored"] { background: var(--chip); color: var(--muted); }
+.order .onote { display: block; color: var(--muted); font-size: 13.5px; }
 .rows .attr { font-family: var(--f-mono); font-size: 13.5px; font-weight: 500; overflow-wrap: anywhere; }
 .rows .detail { grid-column: 2; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .rows .detail p { margin: 0; max-width: 68ch; }
@@ -157,9 +218,13 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 
 @media (max-width: 480px) {
   .panel, .verdict { padding: 16px; }
+  .tag-entry input { padding: 12px 14px; }
+  .tag-area { padding: 10px 12px; }
   .body, .allowed { padding-left: 16px; padding-right: 16px; }
   .rows li { padding: 14px 16px; grid-template-columns: 1fr; }
   .rows .detail { grid-column: 1; }
+  .combo { padding-left: 16px; padding-right: 16px; }
+  .finds > li { grid-template-columns: minmax(0, 1fr); }
   .facts div { padding-left: 16px; padding-right: 16px; }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -171,7 +236,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
   <header class="top">
     <p class="eyebrow">WAI-ARIA 1.2 · ARIA in HTML</p>
     <h1>ARIA Attribute Checker</h1>
-    <p class="lede">Enter an HTML element and an ARIA attribute, then optionally test a role. You get separate compatibility results and the rule behind each.</p>
+    <p class="lede">Enter an HTML element and one or more ARIA attributes, then optionally test a role. You get a result for each attribute, the rule behind it, and which attribute wins when several are used together.</p>
   </header>
 
   <main class="stack" id="main">
@@ -181,20 +246,27 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
         <label for="el">HTML element</label>
         <input id="el" list="dl-tags" value="div" spellcheck="false" autocapitalize="off" aria-describedby="hint" placeholder='button, &lt;div&gt;, input type="checkbox"'>
       </div>
-      <div class="field">
-        <label for="at">ARIA attribute</label>
-        <input id="at" list="dl-attrs" value="aria-label" spellcheck="false" autocapitalize="off" aria-describedby="hint" placeholder="aria-label">
+      <div class="field" id="ctxWrap" hidden>
+        <label for="ctx">Where it sits</label>
+        <select id="ctx"></select>
       </div>
       <div class="field">
         <label for="rl">Role</label>
         <input id="rl" list="dl-roles" value="" spellcheck="false" autocapitalize="off" aria-describedby="hint" placeholder="optional, e.g. button">
       </div>
-      <div class="field" id="ctxWrap" hidden>
-        <label for="ctx">Where it sits</label>
-        <select id="ctx"></select>
+      <div class="field field-wide">
+        <label for="at">ARIA attributes</label>
+        <div class="tagbox">
+          <div class="tag-entry">
+            <input id="at" list="dl-attrs" spellcheck="false" autocapitalize="off" autocomplete="off" enterkeyhint="done" aria-describedby="hint at-help" placeholder="Type an attribute, for example aria-label">
+          </div>
+          <ul class="tags" id="tags" role="list" aria-label="Added attributes" hidden></ul>
+          </div>
+        <p class="field-help" id="at-help">You can add more than one attribute, seperated by space or comma. Put a value in quotes if it matters, for example <code>aria-labelledby="title"</code>.</p>
+        <p class="field-error" id="at-error" hidden></p>
       </div>
     </div>
-    <p class="hint" id="hint">Leave Role empty to test the element's own role. Paste a whole tag such as <code>&lt;a href="#" aria-expanded="true"&gt;</code> and its attributes are read too. Several attributes can be separated by spaces or commas. Results update as you type.</p>
+    <p class="hint" id="hint">Leave Role empty to test the element's own role. Paste a whole tag such as <code>&lt;a href="#" aria-expanded="true"&gt;</code> and its attributes are read too. The attribute buttons under the result also add and remove attributes. Results update as you type.</p>
     <div class="examples" role="group" aria-labelledby="examples-label">
       <p class="examples-label" id="examples-label">Examples</p>
       <div class="ex-row" id="examples"></div>
@@ -211,7 +283,8 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 
   <footer class="foot">
     <p>Rules come from <a href="https://www.w3.org/TR/wai-aria-1.2/" target="_blank" rel="noopener">WAI-ARIA 1.2<span class="sr-only"> (opens in a new tab)</span></a> (role definitions and supported states/properties) and the <a href="https://www.w3.org/TR/html-aria/" target="_blank" rel="noopener">W3C ARIA in HTML Recommendation<span class="sr-only"> (opens in a new tab)</span></a> (per-element role allowances and HTML-specific restrictions).</p>
-    <p>The checker tests role allowances in the W3C ARIA in HTML table and whether ARIA attributes are supported by the selected role. It does not inspect the full DOM tree, verify required parent/child role relationships, keyboard interaction, whether referenced IDs exist, whether a role's accessible-name requirement is met, or attribute values. Select the relevant context when the “Where it sits” field appears.</p>
+    <p>The checker tests role allowances in the W3C ARIA in HTML table and whether ARIA attributes are supported by the selected role. It does not inspect the full DOM tree, verify required parent/child role relationships, keyboard interaction, whether referenced IDs exist, or whether a role's accessible-name requirement is met. Attribute values are read only for the checks between attributes, such as an empty <code>aria-label</code>, <code>aria-hidden="true"</code> or a value outside its range. Select the relevant context when the “Where it sits” field appears.</p>
+    <p>Name and description priority follows <a href="https://www.w3.org/TR/accname-1.2/" target="_blank" rel="noopener">Accessible Name and Description Computation 1.2<span class="sr-only"> (opens in a new tab)</span></a>.</p>
   </footer>
 </div>
 
@@ -802,31 +875,49 @@ function parseTag(src) {
   const m = s.match(/^([A-Za-z][A-Za-z0-9-]*)([\s\S]*)$/);
   if (!m) return { tag: '', raw: s, attrs: {} };
   const attrs = {};
+  const dups = [];
   const re = /([^\s=\/"'<>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
   let x;
   while ((x = re.exec(m[2]))) {
     const v = x[2] !== undefined ? x[2] : (x[3] !== undefined ? x[3] : (x[4] !== undefined ? x[4] : ''));
-    attrs[x[1].toLowerCase()] = v;
+    const key = x[1].toLowerCase();
+    // HTML keeps the first occurrence of a repeated attribute.
+    if (!Object.prototype.hasOwnProperty.call(attrs, key)) attrs[key] = v;
+    else if (key.startsWith('aria-')) dups.push({ name: key, kept: attrs[key], ignored: v });
   }
-  return { tag: m[1].toLowerCase(), attrs };
+  return { tag: m[1].toLowerCase(), attrs, dups };
 }
 
+// Reads the attribute field. It takes several attributes, each with an optional value:
+//   aria-label aria-labelledby="title"      aria-label, labelledby      aria-valuenow=150
+// A bare word such as "labelledby" is read as aria-labelledby. The returned array also carries
+// .dups, the attributes that were entered more than once (the first one is kept, as in HTML).
 function parseAttrs(fieldSrc, tagAttrs) {
   const out = [];
-  const seen = new Set();
-  const push = (name, value) => { if (!seen.has(name)) { seen.add(name); out.push({ name, value }); } };
-  const re = /(aria-[a-z]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s,;]+)))?/gi;
-  let m, any = false;
+  const seen = new Map();
+  const dups = [];
+  const push = (name, value) => {
+    if (seen.has(name)) { dups.push({ name, kept: seen.get(name).value, ignored: value }); return; }
+    const entry = { name, value };
+    seen.set(name, entry);
+    out.push(entry);
+  };
   const src = String(fieldSrc || '');
+  const re = /([^\s,;="'<>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s,;"']*)))?/g;
+  const toks = [];
+  let m;
   while ((m = re.exec(src))) {
-    any = true;
-    push(m[1].toLowerCase(), m[2] !== undefined ? m[2] : (m[3] !== undefined ? m[3] : m[4]));
+    toks.push({ name: m[1].toLowerCase(), value: m[2] !== undefined ? m[2] : (m[3] !== undefined ? m[3] : m[4]) });
   }
-  if (!any) {
-    const bare = src.trim().toLowerCase();
-    if (/^[a-z]+$/.test(bare)) push('aria-' + bare, undefined);
-  }
+  const anyAria = toks.some(t => t.name.startsWith('aria-'));
+  toks.forEach(t => {
+    if (t.name.startsWith('aria-')) return push(t.name, t.value);
+    if (!/^[a-z]+$/.test(t.name) || t.value !== undefined) return;
+    // A bare word: accept a known attribute name without its prefix, or any single word so a typo gets a suggestion.
+    if (ATTR_NAMES.includes('aria-' + t.name) || !anyAria) push('aria-' + t.name, undefined);
+  });
   Object.keys(tagAttrs || {}).forEach(k => { if (k.startsWith('aria-')) push(k, tagAttrs[k]); });
+  out.dups = dups;
   return out;
 }
 
@@ -931,7 +1022,208 @@ function allowedAttrs(d, rr) {
   return ATTR_NAMES.filter(a => !ATTRS[a].deprecated && check(d, rr, a, undefined).status === 'ok');
 }
 
-const API = { GLOBAL, ATTRS, ATTR_NAMES, R, ABSTRACT, CONCRETE_ROLES, KNOWN_TAGS, collect, ctxOptions, describeElement, pickRole, parseTag, parseAttrs, check, allowedAttrs, rolesSupporting, checkRole, roleAllowance, implicitRoleFor };
+/* ---------- Attributes used together ----------
+   Sources: Accessible Name and Description Computation 1.2 (name order: aria-labelledby, then aria-label,
+   then the native label or content, then title; description order: aria-describedby, aria-description,
+   then title), WAI-ARIA 1.2 (aria-valuetext, aria-errormessage, live regions, presentational role conflict
+   resolution) and ARIA in HTML (native attributes and their ARIA equivalents). */
+const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o || {}, k);
+const NATIVE_EQUIV = [
+  { aria: 'aria-disabled', native: 'disabled', tags: ['button','input','select','textarea','fieldset','optgroup','option'] },
+  { aria: 'aria-required', native: 'required', tags: ['input','select','textarea'] },
+  { aria: 'aria-readonly', native: 'readonly', tags: ['input','textarea'] },
+  { aria: 'aria-placeholder', native: 'placeholder', tags: ['input','textarea'] },
+  { aria: 'aria-multiselectable', native: 'multiple', tags: ['select'] }
+];
+const LIVE_IMPLICIT = { alert: 'assertive', log: 'polite', status: 'polite', timer: 'off', marquee: 'off' };
+const RANGE_DEFAULTS = ['slider', 'progressbar', 'meter'];
+
+// Can this element take keyboard focus? Uses the attributes typed in the element field.
+function isFocusable(d) {
+  const a = d.attrs || {};
+  if (hasOwn(a, 'tabindex')) { const t = parseInt(a.tabindex, 10); if (!isNaN(t)) return t >= 0; }
+  if (hasOwn(a, 'inert') || hasOwn(a, 'hidden')) return false;
+  if (hasOwn(a, 'disabled') && ['button','input','select','textarea','fieldset'].includes(d.tag)) return false;
+  switch (d.tag) {
+    case 'button': case 'select': case 'textarea': case 'summary': case 'iframe': return true;
+    case 'input': return String(a.type || 'text').toLowerCase() !== 'hidden';
+    case 'a': case 'area': return hasOwn(a, 'href');
+    case 'audio': case 'video': return hasOwn(a, 'controls');
+    default: return hasOwn(a, 'contenteditable') && String(a.contenteditable).toLowerCase() !== 'false';
+  }
+}
+
+// Where the element gets its name when no ARIA attribute is given.
+function nativeNameSource(d) {
+  const a = d.attrs || {}, t = d.tag;
+  if (['button', 'summary', 'option'].includes(t) || /^h[1-6]$/.test(t)) return 'its text content';
+  if (t === 'a') return hasOwn(a, 'href') ? 'its text content' : null;
+  if (t === 'img' || t === 'area') return 'its alt attribute';
+  if (t === 'input') {
+    const ty = String(a.type || 'text').toLowerCase();
+    if (['button', 'submit', 'reset'].includes(ty)) return 'its value';
+    if (ty === 'image') return 'its alt attribute';
+    return ty === 'hidden' ? null : 'its label element';
+  }
+  if (['select', 'textarea', 'meter', 'progress', 'output'].includes(t)) return 'its label element';
+  if (t === 'fieldset') return 'its legend';
+  if (t === 'table') return 'its caption';
+  if (t === 'figure') return 'its figcaption';
+  if (t === 'svg') return 'its title element';
+  return null;
+}
+
+// list: [{ name, value }] from parseAttrs. status: { attrName: 'ok' | 'no' | 'unknown' } from check().
+// An attribute that is not allowed on the element is left out of every comparison below.
+function checkCombination(d, rr, list, status = {}) {
+  const F = [];
+  const T = `~<${d.tag}>~`;
+  const role = rr.role || d.role || null;
+  const attrs = d.attrs || {};
+  const ok = n => status[n] === undefined || status[n] === 'ok';
+  const get = n => list.find(e => e.name === n);
+  const val = n => { const e = get(n); return e ? e.value : undefined; };
+  const blank = n => { const e = get(n); return !!e && ok(n) && e.value !== undefined && e.value.trim() === ''; };
+  const active = n => { const e = get(n); return !!e && ok(n) && (e.value === undefined || e.value.trim() !== ''); };
+  const lower = n => { const v = val(n); return v === undefined ? undefined : v.trim().toLowerCase(); };
+  const num = n => { const v = val(n); if (v === undefined) return undefined; return v.trim() === '' ? NaN : Number(v); };
+  const ids = n => String(val(n) || '').trim().split(/\s+/).filter(Boolean);
+  const names = arr => arr.map(x => `~${x}~`).join(', ');
+  const push = (kind, title, text, extra) => F.push(Object.assign({ kind, title, text }, extra));
+  const titleAttr = hasOwn(attrs, 'title') && String(attrs.title).trim() !== '';
+  const nativeSrc = nativeNameSource(d);
+
+  // Repeated attributes
+  (list.dups || []).forEach(x => {
+    const kept = x.kept === undefined ? 'no value' : `"${x.kept}"`;
+    push('conflict', `~${x.name}~ is listed more than once.`, `HTML keeps the first occurrence (${kept}) and ignores the rest, so only one of them counts.`);
+  });
+
+  // Accessible name: aria-labelledby, then aria-label, then the native name, then title
+  ['aria-labelledby', 'aria-label'].forEach(n => {
+    if (blank(n)) push('noeffect', `~${n}~ is empty, so it is ignored.`, n === 'aria-label' ? 'A blank aria-label is skipped when the name is computed. The name comes from the next source instead.' : 'An empty aria-labelledby points at nothing, so it is skipped.');
+  });
+  if (active('aria-labelledby') && active('aria-label')) {
+    const order = [
+      { label: 'aria-labelledby', state: 'used', note: 'Used when at least one of its ids matches an element on the page.' },
+      { label: 'aria-label', state: 'fallback', note: 'Only used if aria-labelledby is missing or none of its ids exist.' }
+    ];
+    if (nativeSrc) order.push({ label: nativeSrc, state: 'ignored' });
+    if (titleAttr) order.push({ label: 'title attribute', state: 'ignored' });
+    push('priority', '~aria-labelledby~ takes priority over ~aria-label~.',
+      'Both attributes name the element. The accessible name computation tries aria-labelledby first, so the text of the elements it points to becomes the name. To use both, list the element\'s own id in aria-labelledby. Its aria-label is then used as one part of the name.',
+      { order, orderTitle: 'Where the accessible name comes from, highest priority first' });
+  }
+
+  // Accessible description: aria-describedby, then aria-description, then title
+  if (active('aria-describedby') && active('aria-description')) {
+    const order = [
+      { label: 'aria-describedby', state: 'used', note: 'Used when at least one of its ids matches an element on the page.' },
+      { label: 'aria-description', state: 'fallback', note: 'Only used if aria-describedby is missing or none of its ids exist.' }
+    ];
+    if (titleAttr) order.push({ label: 'title attribute', state: 'ignored' });
+    push('priority', '~aria-describedby~ takes priority over ~aria-description~.',
+      'Only the first source that applies is used for the accessible description. aria-description is part of the ARIA 1.3 draft, so aria-describedby is also the safer choice.',
+      { order, orderTitle: 'Where the accessible description comes from, highest priority first' });
+  }
+  // The same element read as both name and description
+  if (active('aria-labelledby') && active('aria-describedby')) {
+    const shared = ids('aria-labelledby').filter(i => ids('aria-describedby').includes(i));
+    if (shared.length) push('tip', `The id ~${shared[0]}~ is used for both the name and the description.`, 'Screen readers can read the same text twice. Point the description at different text.');
+  }
+
+  // Braille alternatives (ARIA 1.3 draft)
+  if (active('aria-braillelabel')) {
+    if (active('aria-label') || active('aria-labelledby')) {
+      push('priority', 'Braille displays use ~aria-braillelabel~ instead of the accessible name.', 'Speech and other output still use the name from aria-label or aria-labelledby. aria-braillelabel is part of the ARIA 1.3 draft.');
+    } else if (!nativeSrc && !titleAttr) {
+      push('tip', '~aria-braillelabel~ does not give the element a name.', 'It only replaces the name on braille displays. This element has no other accessible name, so speech users get nothing. Add aria-label or aria-labelledby.');
+    }
+  }
+  if (active('aria-brailleroledescription') && !active('aria-roledescription')) {
+    push('tip', '~aria-brailleroledescription~ needs ~aria-roledescription~.', 'It only changes the role description shown on braille displays. Set aria-roledescription for everyone else.');
+  }
+
+  // Presentational roles lose to global attributes and focus
+  if (rr.role === 'none' || rr.role === 'presentation') {
+    const globals = list.filter(e => e.name !== 'aria-hidden' && GLOBAL.includes(e.name) && ok(e.name)).map(e => e.name);
+    if (globals.length) push('priority', `~${globals[0]}~ takes priority over ~role="${rr.role}"~.`, `A global ARIA attribute on an element with role ${rr.role} makes browsers ignore that role and expose ${T} with its normal role. Remove ${names(globals)} or the role.`);
+    else if (isFocusable(d)) push('priority', `Being focusable takes priority over ~role="${rr.role}"~.`, `A focusable element cannot be presentational. Browsers ignore the role and expose ${T} with its normal role.`);
+  }
+
+  // aria-hidden hides everything else
+  if (lower('aria-hidden') === 'true' && ok('aria-hidden')) {
+    const others = list.filter(e => e.name !== 'aria-hidden' && ok(e.name)).map(e => e.name);
+    if (others.length) push('noeffect', '~aria-hidden="true"~ hides the element, so its other attributes are not exposed.', `${T} and everything inside it leave the accessibility tree. ${names(others)} will not reach assistive technology.`);
+    if (isFocusable(d)) push('conflict', 'A hidden element can still receive keyboard focus.', `${T} is hidden from assistive technology but stays in the tab order. Keyboard users can land on something a screen reader does not announce. Remove aria-hidden, or take the element out of the tab order (for example with the hidden or inert attribute, or tabindex="-1").`);
+  }
+
+  // Native attribute versus its ARIA equivalent
+  NATIVE_EQUIV.forEach(({ aria, native, tags }) => {
+    if (!get(aria) || !ok(aria) || !tags.includes(d.tag)) return;
+    const v = lower(aria);
+    if (hasOwn(attrs, native)) {
+      if (v === 'false') push('priority', `Native ~${native}~ takes priority over ~${aria}="false"~.`, `${T} has the ${native} attribute, so browsers expose it as ${native}. The ARIA value that says otherwise is ignored. Remove it.`, { order: [{ label: native, state: 'used', note: 'Native HTML attribute' }, { label: aria, state: 'ignored', note: 'Conflicts with the native attribute' }], orderTitle: 'Which one is used, highest priority first' });
+      else push('tip', `~${aria}~ repeats the native ~${native}~ attribute.`, 'The browser already exposes the native state. Remove the ARIA attribute.');
+    } else if (aria === 'aria-disabled' && v !== 'false') {
+      push('tip', '~aria-disabled~ does not disable the control.', `It only tells assistive technology that ${T} is disabled. The element stays focusable and clickable, and script has to block the action. Use the native disabled attribute if you want it fully disabled.`);
+    }
+  });
+
+  // Ranges
+  const dflt = RANGE_DEFAULTS.includes(role) ? { min: 0, max: 100 } : {};
+  ['aria-valuenow', 'aria-valuemin', 'aria-valuemax'].forEach(n => {
+    if (get(n) && ok(n) && isNaN(num(n)) && num(n) !== undefined) push('conflict', `~${n}~ must be a number.`, `"${val(n)}" is not a number.`);
+  });
+  const nMin = ok('aria-valuemin') && !isNaN(num('aria-valuemin')) && num('aria-valuemin') !== undefined ? num('aria-valuemin') : dflt.min;
+  const nMax = ok('aria-valuemax') && !isNaN(num('aria-valuemax')) && num('aria-valuemax') !== undefined ? num('aria-valuemax') : dflt.max;
+  const nNow = ok('aria-valuenow') && !isNaN(num('aria-valuenow')) ? num('aria-valuenow') : undefined;
+  const dfltNote = n => (!active(n) && dflt[n === 'aria-valuemin' ? 'min' : 'max'] !== undefined ? ' (the default)' : '');
+  if (nMin !== undefined && nMax !== undefined && nMin >= nMax) push('conflict', '~aria-valuemin~ is not lower than ~aria-valuemax~.', `The minimum is ${nMin}${dfltNote('aria-valuemin')} and the maximum is ${nMax}${dfltNote('aria-valuemax')}.`);
+  if (nNow !== undefined && nMin !== undefined && nNow < nMin) push('conflict', `~aria-valuenow~ (${nNow}) is below ~aria-valuemin~ (${nMin}).`, `The current value has to stay between the minimum and the maximum${dfltNote('aria-valuemin') ? '. The minimum defaults to ' + nMin + ' for this role' : ''}.`);
+  if (nNow !== undefined && nMax !== undefined && nNow > nMax) push('conflict', `~aria-valuenow~ (${nNow}) is above ~aria-valuemax~ (${nMax}).`, `The current value has to stay between the minimum and the maximum${dfltNote('aria-valuemax') ? '. The maximum defaults to ' + nMax + ' for this role' : ''}.`);
+  if (active('aria-valuenow') && active('aria-valuetext')) {
+    push('priority', '~aria-valuetext~ takes priority over ~aria-valuenow~ when the value is read out.', 'Assistive technology announces the text instead of the number. Keep aria-valuenow as well, because it still sets the position between the minimum and maximum.',
+      { order: [{ label: 'aria-valuetext', state: 'used', note: 'What users hear' }, { label: 'aria-valuenow', state: 'fallback', note: 'Position in the range, and what is read if there is no text' }], orderTitle: 'How the value is presented, highest priority first' });
+  }
+
+  // aria-errormessage only applies while the field is invalid
+  if (active('aria-errormessage')) {
+    const inv = lower('aria-invalid');
+    const invalid = get('aria-invalid') && (inv === undefined ? null : ['true', 'grammar', 'spelling'].includes(inv));
+    if (invalid === undefined || invalid === false) push('noeffect', '~aria-errormessage~ has no effect until ~aria-invalid~ is "true".', get('aria-invalid') ? `aria-invalid is "${inv}", so the error message is not exposed.` : 'aria-invalid is not set, so the error message is not exposed.');
+  }
+
+  // Live regions
+  const liveV = lower('aria-live');
+  const implicitLive = role && LIVE_IMPLICIT[role];
+  if (get('aria-live') && ok('aria-live') && liveV !== undefined && implicitLive && liveV !== implicitLive) {
+    push('priority', `~aria-live="${liveV}"~ takes priority over the default of ~role="${role}"~.`, `The ${role} role is ${implicitLive} by default. An aria-live value set on the element replaces that default.`);
+  }
+  const effLive = get('aria-live') && ok('aria-live') ? (liveV === undefined ? '?' : liveV) : implicitLive;
+  const liveOnly = ['aria-atomic', 'aria-relevant'].filter(n => active(n));
+  if (liveOnly.length && effLive !== '?' && (!effLive || effLive === 'off')) {
+    push('noeffect', `${names(liveOnly)} ${liveOnly.length > 1 ? 'have' : 'has'} no effect outside a live region.`, `${T} is not a live region${effLive === 'off' ? ' because aria-live is "off"' : ''}. Add aria-live="polite", or use a role such as status or alert.`);
+  }
+
+  // Heading level
+  if (/^h[1-6]$/.test(d.tag) && !rr.role && active('aria-level')) {
+    const lvl = parseInt(val('aria-level'), 10);
+    if (!isNaN(lvl) && lvl !== Number(d.tag[1])) push('conflict', `~aria-level="${lvl}"~ does not match the level of ${T}.`, `${T} is level ${d.tag[1]}. ARIA in HTML requires aria-level on a heading element to match its level. Remove aria-level, or use the heading element with the level you want.`);
+  }
+
+  // Two button patterns at once
+  if (active('aria-pressed') && active('aria-expanded')) {
+    push('tip', '~aria-pressed~ and ~aria-expanded~ describe two different button patterns.', 'A toggle button (aria-pressed) and a disclosure button (aria-expanded) are announced differently. Using both gives a confusing announcement. Pick the pattern that matches what the button does.');
+  }
+
+  const rank = { priority: 0, conflict: 1, noeffect: 2, tip: 3 };
+  F.sort((a, b) => rank[a.kind] - rank[b.kind]);
+  const lead = F.find(f => f.kind !== 'tip');
+  return { findings: F, headline: lead ? lead.title : null };
+}
+
+const API = { GLOBAL, ATTRS, ATTR_NAMES, R, ABSTRACT, CONCRETE_ROLES, KNOWN_TAGS, collect, ctxOptions, describeElement, pickRole, parseTag, parseAttrs, check, allowedAttrs, rolesSupporting, checkRole, roleAllowance, implicitRoleFor, checkCombination, isFocusable };
 /*LOGIC-END*/
 
 (function () {
@@ -956,7 +1248,11 @@ const API = { GLOBAL, ATTRS, ATTR_NAMES, R, ABSTRACT, CONCRETE_ROLES, KNOWN_TAGS
   const SVG = {
     ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     no: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-    unknown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.3 9.2a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2 1-1.2 1.8M12 17.5h.01"/></svg>'
+    unknown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.3 9.2a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2 1-1.2 1.8M12 17.5h.01"/></svg>',
+    priority: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+    conflict: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9.5 16h-19zM12 10v4M12 17h.01"/></svg>',
+    noeffect: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>'
   };
 
   function h(tag, props, ...kids) {
@@ -995,10 +1291,15 @@ const API = { GLOBAL, ATTRS, ATTR_NAMES, R, ABSTRACT, CONCRETE_ROLES, KNOWN_TAGS
     { el: 'a', at: 'aria-label', rl: '' },
     { el: 'a href="#"', at: 'aria-label', rl: '' },
     { el: 'img alt=""', at: 'aria-expanded', rl: '' },
-    { el: 'section', at: 'aria-labelledby', rl: '' }
+    { el: 'section', at: 'aria-labelledby', rl: '' },
+    { el: 'button', at: 'aria-label aria-labelledby="title"', rl: '' },
+    { el: 'a href="#"', at: 'aria-hidden="true" aria-label="Home"', rl: '' },
+    { el: 'button disabled', at: 'aria-disabled="false"', rl: '' },
+    { el: 'div', at: 'aria-valuenow="150" aria-valuetext="High"', rl: 'slider' }
   ];
   EXAMPLES.forEach(ex => {
-    const label = '<' + ex.el.split(/\s/)[0] + (ex.el.includes(' ') ? ' …' : '') + '>' + (ex.rl ? ' role=' + ex.rl : '') + ' + ' + ex.at;
+    const names = ex.at.replace(/\s*=\s*("[^"]*"|'[^']*'|[^\s]+)/g, '');
+    const label = '<' + ex.el.split(/\s/)[0] + (ex.el.includes(' ') ? ' …' : '') + '>' + (ex.rl ? ' role=' + ex.rl : '') + ' + ' + names;
     $('examples').append(h('button', { type: 'button', class: 'ex', onclick: () => { els.el.value = ex.el; els.at.value = ex.at; els.rl.value = ex.rl; update(); } }, label));
   });
 
@@ -1029,10 +1330,67 @@ const API = { GLOBAL, ATTRS, ATTR_NAMES, R, ABSTRACT, CONCRETE_ROLES, KNOWN_TAGS
     els.ctx.value = opts.some(([value]) => value === current) ? current : opts[0][0];
   }
 
-  function verdictCard(state, word, pair) {
+  function verdictCard(state, word, pair, headline) {
     return h('div', { class: 'verdict', 'data-state': state },
       h('div', { class: 'badge', html: SVG[state === 'empty' ? 'unknown' : state] }),
-      h('div', null, h('p', { class: 'word' }, word), pair ? h('p', { class: 'pair' }, md(pair)) : null));
+      h('div', null, h('p', { class: 'word' }, word), pair ? h('p', { class: 'pair' }, md(pair)) : null,
+        headline ? h('p', { class: 'headline' }, md(headline)) : null));
+  }
+
+  // Attribute entries go back into the field as name or name="value".
+  const fmtAttr = e => e.value === undefined ? e.name : `${e.name}=${e.value.includes('"') ? "'" + e.value + "'" : '"' + e.value + '"'}`;
+  function removeFromTag(name) {
+    const re = new RegExp('\\s+' + name + '(?:\\s*=\\s*(?:"[^"]*"|\'[^\']*\'|[^\\s>"\']+))?(?=[\\s>/]|$)', 'gi');
+    const next = els.el.value.replace(re, '');
+    if (next !== els.el.value) els.el.value = next;
+  }
+  // A chip adds its attribute to the attribute field, or removes it from there (and from a pasted tag).
+  function toggleAttr(name, isOn) {
+    if (isOn) {
+      els.at.value = API.parseAttrs(els.at.value, {}).filter(e => e.name !== name).map(fmtAttr).join(' ');
+      removeFromTag(name);
+    } else {
+      els.at.value = [els.at.value.trim(), name].filter(Boolean).join(' ');
+    }
+  }
+
+  const KIND = {
+    priority: { state: 'info', label: 'Priority', icon: 'priority' },
+    conflict: { state: 'no', label: 'Conflict', icon: 'conflict' },
+    noeffect: { state: 'unknown', label: 'No effect', icon: 'noeffect' },
+    tip: { state: 'tip', label: 'Tip', icon: 'info' }
+  };
+  const USE = { used: 'Used', fallback: 'Fallback only', ignored: 'Ignored' };
+  const icon12 = key => h('span', { html: SVG[key].replace('<svg ', '<svg width="12" height="12" ') });
+
+  function orderList(f) {
+    const label = o => o.label.startsWith('its ') ? `The element's ${o.label.slice(4)}` : /\s/.test(o.label) ? `The ${o.label}` : h('code', null, o.label);
+    return [
+      h('p', { class: 'order-title' }, f.orderTitle),
+      h('ol', { class: 'order' }, f.order.map(o => h('li', null,
+        h('span', { class: 'oline' }, label(o), h('span', { class: 'ostate', 'data-use': o.state }, USE[o.state])),
+        o.note ? h('span', { class: 'onote' }, o.note) : null)))
+    ];
+  }
+
+  // Findings from checkCombination: which attribute wins, what is ignored, what conflicts.
+  function interactionSection(combo, attrCount) {
+    const f = combo.findings;
+    if (!f.length && attrCount < 2) return null;
+    const sec = h('section', { class: 'combo', 'aria-labelledby': 'combo-title' }, h('h3', { id: 'combo-title' }, 'How these attributes work together'));
+    if (!f.length) {
+      sec.append(p('No conflicts found between these attributes.'), p('The checker looks at name and description order, native HTML attributes, hidden content, value ranges and live regions.', 'note'));
+      return sec;
+    }
+    const ul = h('ul', { class: 'finds', role: 'list' });
+    f.forEach(x => {
+      const k = KIND[x.kind];
+      ul.append(h('li', null,
+        h('span', { class: 'pill', 'data-state': k.state }, icon12(k.icon), k.label),
+        h('div', { class: 'detail' }, h('p', { class: 'ftitle' }, md(x.title)), h('p', { class: 'ftext' }, md(x.text)), x.order ? orderList(x) : null)));
+    });
+    sec.append(ul);
+    return sec;
   }
 
   function chipsSection(d, rr, tagLabel, current) {
@@ -1041,7 +1399,7 @@ const API = { GLOBAL, ATTRS, ATTR_NAMES, R, ABSTRACT, CONCRETE_ROLES, KNOWN_TAGS
     const req = role && API.R[role] ? (API.R[role].req || []) : [];
     // Activating a chip rebuilds the result, so focus moves to the same chip in the new result instead of dropping to the page.
     const pick = a => {
-      els.at.value = a; update();
+      toggleAttr(a, current.includes(a)); update();
       const again = els.out.querySelector('.chip[data-attr="' + a + '"]');
       (again || els.at).focus();
     };
@@ -1050,7 +1408,8 @@ const API = { GLOBAL, ATTRS, ATTR_NAMES, R, ABSTRACT, CONCRETE_ROLES, KNOWN_TAGS
     const globals = list.filter(a => API.GLOBAL.includes(a));
     const specific = list.filter(a => !API.GLOBAL.includes(a));
     const sec = h('div', { class: 'allowed' },
-      h('h3', null, `${list.length} ARIA attributes allowed on `, h('code', null, tagLabel)));
+      h('h3', null, `${list.length} ARIA attributes allowed on `, h('code', null, tagLabel)),
+      p('Select an attribute to add it to the attributes above. Select it again to remove it.', 'note'));
     if (specific.length) sec.append(h('div', { class: 'group' }, h('h4', null, role ? `Specific to the ${role} role` : 'Specific to this element'), h('div', { class: 'chips' }, specific.map(mk))));
     sec.append(h('div', { class: 'group' }, h('h4', null, 'Global'), h('div', { class: 'chips' }, globals.length ? globals.map(mk) : h('span', { class: 'note' }, 'None'))));
     if (req.length) sec.append(p('* Required for this role.', 'note'));
@@ -1084,7 +1443,7 @@ const API = { GLOBAL, ATTRS, ATTR_NAMES, R, ABSTRACT, CONCRETE_ROLES, KNOWN_TAGS
       item('Required attributes', req.length ? req.map((r, i) => [i ? ', ' : '', h('code', null, r)]) : 'None'));
   }
 
-  function render(state, d, rr, results, tagLabel, attrNames) {
+  function render(state, d, rr, results, tagLabel, attrNames, combo) {
     const out = els.out;
     out.replaceChildren();
     const card = h('div', { class: 'card' });
@@ -1093,7 +1452,7 @@ const API = { GLOBAL, ATTRS, ATTR_NAMES, R, ABSTRACT, CONCRETE_ROLES, KNOWN_TAGS
       const r = results[0];
       const word = r.status === 'ok' ? 'Compatible' : r.status === 'no' ? 'Not compatible' : 'Unknown attribute';
       const pair = `~${tagLabel}~ ${rr.role ? `with ~role="${rr.role}"~ ` : ''}+ ~${r.attr}~`;
-      card.append(verdictCard(r.status, word, pair));
+      card.append(verdictCard(r.status, word, pair, combo.headline));
       const body = h('div', { class: 'body' }, h('p', { id: r.status === 'unknown' ? 'err-at' : null }, md(r.why)));
       if (r.fix) body.append(p(r.fix, 'fix'));
       if (r.warns.length) body.append(h('div', { class: 'warns' }, r.warns.map(w => p(w, 'warn'))));
@@ -1103,7 +1462,7 @@ const API = { GLOBAL, ATTRS, ATTR_NAMES, R, ABSTRACT, CONCRETE_ROLES, KNOWN_TAGS
       const okN = results.filter(r => r.status === 'ok').length;
       const noN = results.length - okN;
       const word = noN === 0 ? 'All compatible' : okN === 0 ? 'None compatible' : `${okN} compatible, ${noN} not`;
-      card.append(verdictCard(noN === 0 ? 'ok' : 'no', word, `~${tagLabel}~ ${rr.role ? `with ~role="${rr.role}"~ ` : ''}+ ${results.length} attributes`));
+      card.append(verdictCard(noN === 0 ? 'ok' : 'no', word, `~${tagLabel}~ ${rr.role ? `with ~role="${rr.role}"~ ` : ''}+ ${results.length} attributes`, combo.headline));
       const ul = h('ul', { class: 'rows', role: 'list' });
       const firstUnknown = results.find(r => r.status === 'unknown');
       results.forEach(r => {
@@ -1119,6 +1478,8 @@ const API = { GLOBAL, ATTRS, ATTR_NAMES, R, ABSTRACT, CONCRETE_ROLES, KNOWN_TAGS
       card.append(ul);
       if (d.notes.length) card.append(h('div', { class: 'body' }, d.notes.map(n => p(n, 'note'))));
     }
+    const together = interactionSection(combo, results.length);
+    if (together) card.append(together);
     card.append(roleSection(d, rr, attrNames));
     card.append(factsSection(d, rr));
     card.append(chipsSection(d, rr, tagLabel, current));
@@ -1152,6 +1513,7 @@ const API = { GLOBAL, ATTRS, ATTR_NAMES, R, ABSTRACT, CONCRETE_ROLES, KNOWN_TAGS
       return;
     }
     const list = API.parseAttrs(els.at.value, tagInfo.attrs);
+    (tagInfo.dups || []).forEach(x => list.dups.push(x));
     const ariaValues = Object.fromEntries(list.map(a => [a.name, a.value === undefined ? '__unspecified__' : a.value]));
     const elementAttrs = { ...tagInfo.attrs, ...ariaValues };
     const d = API.describeElement(tag, elementAttrs, els.ctx.value);
@@ -1182,7 +1544,8 @@ const API = { GLOBAL, ATTRS, ATTR_NAMES, R, ABSTRACT, CONCRETE_ROLES, KNOWN_TAGS
       return;
     }
     const results = list.map(a => API.check(d, rr, a.name, a.value));
-    render(null, d, rr, results, tagLabel, attrNames);
+    const combo = API.checkCombination(d, rr, list, Object.fromEntries(results.map(r => [r.attr, r.status])));
+    render(null, d, rr, results, tagLabel, attrNames, combo);
     if (results.some(r => r.status === 'unknown')) setFieldError(els.at, 'err-at');
 
     // One-sentence summary for screen readers.
@@ -1192,7 +1555,8 @@ const API = { GLOBAL, ATTRS, ATTR_NAMES, R, ABSTRACT, CONCRETE_ROLES, KNOWN_TAGS
       ? `${tagLabel} with ${results[0].attr}: ${word[results[0].status]}.`
       : `${tagLabel}: ${results.filter(r => r.status === 'ok').length} of ${results.length} attributes compatible.`;
     const rolePart = roleResult.status === 'empty' ? '' : ` Role ${rr.role}: ${roleResult.status === 'ok' ? 'compatible' : roleResult.status === 'no' ? 'not compatible' : 'not recognized'}.`;
-    announce(attrPart + rolePart);
+    const comboPart = combo.headline ? ' ' + combo.headline.replace(/~/g, '') + (combo.findings.length > 1 ? ` ${combo.findings.length - 1} more ${combo.findings.length > 2 ? 'notes' : 'note'} below.` : '') : '';
+    announce(attrPart + rolePart + comboPart);
   }
 
   ['el', 'at', 'rl'].forEach(id => els[id].addEventListener('input', update));
@@ -1203,5 +1567,3 @@ const API = { GLOBAL, ATTRS, ATTR_NAMES, R, ABSTRACT, CONCRETE_ROLES, KNOWN_TAGS
   booted = true;
 })();
 </script>
-
-</body></html>
